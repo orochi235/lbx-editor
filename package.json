@@ -11,14 +11,14 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@weasel-js/animator": "1.11.0",
-    "@weasel-js/core": "1.11.0",
-    "@weasel-js/font": "1.11.0",
-    "@weasel-js/icons": "1.11.0",
-    "@weasel-js/labkit": "1.11.0",
-    "@weasel-js/prefs": "1.11.0",
-    "@weasel-js/theme": "1.11.0",
-    "@weasel-js/ui": "1.11.0",
+    "@weasel-js/animator": "2.0.0",
+    "@weasel-js/core": "2.0.0",
+    "@weasel-js/font": "2.0.0",
+    "@weasel-js/icons": "2.0.0",
+    "@weasel-js/labkit": "2.0.0",
+    "@weasel-js/prefs": "2.0.0",
+    "@weasel-js/theme": "2.0.0",
+    "@weasel-js/ui": "2.0.0",
     "bil-lbx": "^0.3.1",
     "fast-xml-parser": "^5.9.3",
     "jszip": "^3.10.1",
@@ -32,11 +32,11 @@
     "@types/node": "^26.1.2",
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.6",
-    "@vitejs/plugin-react": "^4.4.1",
+    "@vitejs/plugin-react": "^6.3.0",
     "bwip-js": "^4.11.2",
     "jsdom": "^30.0.0",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5",
+    "vite": "^8.3.8",
     "vitest": "^2.1.9"
   }
 }
