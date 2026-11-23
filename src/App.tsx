@@ -2,12 +2,13 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import {
   SceneCanvas,
   useScene,
-  useSelection,
   ActionsProvider,
   DepRegistryProvider,
   SelectionContextProvider,
   type ToolsApi,
 } from '@weasel-js/core';
+import { useSelection } from '@weasel-js/editing';
+import * as presets from '@weasel-js/editing/presets';
 // Subpath imports (not the `@weasel-js/ui` barrel) so tsc/vite only pull in
 // the modules we use, not sibling components like DataGrid that trip a
 // duplicate-@types/react mismatch under this app's slightly newer React types.
@@ -38,6 +39,8 @@ import { useImagePicker } from './useImagePicker';
 import { useLabelFiles } from './useLabelFiles';
 import './app.css';
 
+const FEATURES = [presets.view, presets.pick, presets.move, presets.resize, presets.edit, presets.arrange];
+
 export function App() {
   // Declared up here because the label length derives from the scene contents
   // under auto-length, and everything below reads that length.
@@ -48,7 +51,7 @@ export function App() {
     useCallback((cb: () => void) => scene.subscribe(cb), [scene]),
     () => scene.getVersion(),
   );
-  const selection = useSelection({ mode: 'multi' });
+  const selection = useSelection({ mode: 'multiple' });
 
   const config = useLabelConfig(scene, sceneVersion);
   const {
@@ -159,7 +162,7 @@ export function App() {
             }
           >
             <PrefsDialog
-              isOpen={prefsOpen}
+              open={prefsOpen}
               onOpenChange={setPrefsOpen}
               schema={PREFS_SCHEMA}
               values={prefs.prefValues}
@@ -195,7 +198,7 @@ export function App() {
                     // is registered by `tools` below, where this app controls
                     // both their order and their grouping. Notably hand,
                     // whose patch entry replaces the one `view` brings.
-                    features={['view', 'pick', 'move', 'resize', 'edit', 'arrange']}
+                    features={FEATURES}
                     tools={toolsPatch}
                     insertNodeFactories={insertNodeFactories}
                     onToolsCreated={setTools}

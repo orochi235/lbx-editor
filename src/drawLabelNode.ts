@@ -86,7 +86,7 @@ export function drawLabelNode(
       // ready events and redraws, swapping the placeholder for the bitmap.
       const bmp = getImageBitmap(imageDataUri(data));
       if (bmp) {
-        return [{ kind: 'image', image: bmp, x, y, w: width, h: height }];
+        return [{ kind: 'image', image: bmp, x, y, width, height }];
       }
       // Placeholder while loading
       return [{

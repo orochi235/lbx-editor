@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore, type ReactNode } from 'react';
 import type { Scene, SelectionApi } from '@weasel-js/core';
-import { LayerList, useSceneLayerList } from '@weasel-js/ui/components/LayerList';
+import { LayerList } from '@weasel-js/ui/components/LayerList';
+import { useSceneLayerList } from '@weasel-js/ui-canvas/components/SceneLayerList';
 import { Icon } from '@weasel-js/ui';
 import type { LabelLayer, LabelNodeData, LabelPose } from './label';
 import { nodeSummary } from './nodeSummary';
@@ -8,8 +9,8 @@ import { icon } from './icons';
 
 const KIND_ICONS: Record<LabelNodeData['kind'], ReactNode> = {
   text: <Icon name={icon('core:text')} size={14} />,
-  rect: <Icon name={icon('core:rect')} size={14} />,
-  line: <Icon name={icon('core:line')} size={14} />,
+  rect: <Icon name={icon('editing:rect')} size={14} />,
+  line: <Icon name={icon('editing:line')} size={14} />,
   image: <Icon name={icon('core:image')} size={14} />,
   barcode: <Icon name={icon('barcode')} size={14} />,
 };
@@ -35,5 +36,5 @@ export function LayersPanel({ scene, selection }: LayersPanelProps) {
   });
   // No visibility toggle: neither print nor .lbx could honor a hidden object.
   const { onVisibilityChange: _, ...rest } = list;
-  return <LayerList label="Objects" empty="No objects yet." {...rest} />;
+  return <LayerList aria-label="Objects" empty="No objects yet." {...rest} />;
 }

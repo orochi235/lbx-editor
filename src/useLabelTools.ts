@@ -3,13 +3,11 @@ import {
   asNodeId,
   defineTool,
   useHandTool,
-  useImageTool,
-  useLineTool,
-  useRectTool,
-  useTextTool,
   type BoundsConstraint,
   type Scene,
 } from '@weasel-js/core';
+import { useImageTool, useLineTool, useRectTool } from '@weasel-js/editing';
+import { useTextTool } from '@weasel-js/text-tools';
 import type { LabelLayer, LabelNodeData, LabelPose } from './label';
 import { TOOL_GROUPS, inGroup } from './toolGroups';
 import { labelInsertFactories } from './insertFactories';
@@ -82,6 +80,8 @@ export function useLabelTools(
       text: inGroup(textTool, TOOL_GROUPS.text),
       image: inGroup(imageTool, TOOL_GROUPS.image),
       barcode: barcodeTool,
+      // `pick` brings the lasso since weasel 2.0; this palette never had one.
+      lasso: false as const,
     }),
     [handTool, lineTool, rectTool, textTool, imageTool, barcodeTool],
   );

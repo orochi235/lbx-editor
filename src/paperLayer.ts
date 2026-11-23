@@ -92,8 +92,8 @@ export function paperLayer({
             image: previewBitmap,
             x: 0,
             y: printableBand.y,
-            w: paperWidth,
-            h: printableBand.height,
+            width: paperWidth,
+            height: printableBand.height,
           }]
         : []),
       // Guides last, so they stay visible over the print preview.

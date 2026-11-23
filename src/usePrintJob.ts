@@ -52,7 +52,7 @@ export function usePrintJob({
     if (!printer) return;
     const widthMm = tapeWidthMm(tapeSize);
     if (!('usb' in navigator) && !('serial' in navigator)) {
-      toast.error('Printing not supported here', {
+      toast.danger('Printing not supported here', {
         description: 'This browser has neither WebUSB nor Web Serial. Use Chrome or Edge.',
       });
       return;
@@ -79,7 +79,7 @@ export function usePrintJob({
       ?? undersizedBarcodeMessage(undersized);
     if (barcodeProblem) {
       onBlocked();
-      toast.error('Print blocked', { description: barcodeProblem });
+      toast.danger('Print blocked', { description: barcodeProblem });
       return;
     }
 
@@ -95,7 +95,7 @@ export function usePrintJob({
         ? tapeMismatchMessage(widthMm, loaded?.tapeWidthMm ?? null)
         : null;
       if (mismatch) {
-        toast.error('Tape size mismatch', { description: mismatch });
+        toast.danger('Tape size mismatch', { description: mismatch });
         return;
       }
       // Text needs its MSDF atlases registered before renderLabelToRgba draws
@@ -134,7 +134,7 @@ export function usePrintJob({
           // One-shot hint: clearing the flag means a repeat click falls through to
           // the picker, so a revoked permission can't dead-end the Print button.
           localStorage.removeItem(USB_GRANT_FLAG);
-          toast.error('Printer not found', {
+          toast.danger('Printer not found', {
             description:
               'It may have auto-powered off. Press its power button, then print again.',
           });
@@ -148,18 +148,18 @@ export function usePrintJob({
       // the flag stays USB-only.
       if ('usb' in navigator) localStorage.setItem(USB_GRANT_FLAG, '1');
       if (status.hasError) {
-        toast.error('Printer reported an error', {
+        toast.danger('Printer reported an error', {
           description: 'Check the tape and that the cover is closed.',
         });
       } else if (status.incomplete) {
-        toast.warning('Print sent, status unclear', {
+        toast.warn('Print sent, status unclear', {
           description: "The printer's status reply was incomplete — check the printer.",
         });
       }
     } catch (err) {
       // Dismissing the device/port picker is a normal cancel, not a failure.
       if (err instanceof DOMException && err.name === 'NotFoundError') return;
-      toast.error('Print failed', { description: (err as Error).message });
+      toast.danger('Print failed', { description: (err as Error).message });
     } finally {
       printingRef.current = false;
       setPrinting(false);

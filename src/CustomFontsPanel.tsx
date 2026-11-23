@@ -9,8 +9,7 @@ import {
   validateMetricsJson,
   type CustomFontSummary,
 } from './customFonts';
-import { Button } from '@weasel-js/ui/components/Button';
-import { CloseButton } from '@weasel-js/ui/components/CloseButton';
+import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
 import { PropertyField, PropertyList } from '@weasel-js/ui/components/Properties';
 import './customFontsPanel.css';
 
@@ -149,7 +148,7 @@ export function CustomFontsPanel() {
               ) : (
                 <>
                   <span>{variantName(f)}</span>
-                  <CloseButton ariaLabel={`Remove ${variantName(f)}`} onClick={() => handleRemove(f.key)} />
+                  <Button {...CLOSE_BUTTON_PROPS} aria-label={`Remove ${variantName(f)}`} onClick={() => handleRemove(f.key)} />
                 </>
               )}
             </li>
@@ -209,7 +208,7 @@ export function CustomFontsPanel() {
             {pending && (
               <Button
                 size="sm"
-                variant="primary"
+                stance="confirm"
                 onClick={() => void handleConfirmAdd()}
                 disabled={busy || !pending.family.trim()}
               >

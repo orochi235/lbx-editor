@@ -1,4 +1,6 @@
-import { Toolbar as KitToolbar, ZoomControl } from '@weasel-js/labkit';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { Button } from '@weasel-js/ui/components/Button';
+import { ZoomControl } from '@weasel-js/ui/components/ZoomControl';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { NumberField } from '@weasel-js/ui/components/NumberField';
 import { Select } from '@weasel-js/ui/components/Select';
@@ -43,8 +45,8 @@ interface ToolbarProps {
 
 export function Toolbar(props: ToolbarProps) {
   return (
-    <KitToolbar aria-label="Document">
-      <KitToolbar.Group aria-label="Tape">
+    <Bar label="Document">
+      <Bar.Group aria-label="Tape">
         <Select<TapeSize>
           aria-label="Tape"
           width="fit"
@@ -68,7 +70,7 @@ export function Toolbar(props: ToolbarProps) {
           minValue={1}
           value={props.labelLength}
           onChange={(v) => Number.isFinite(v) && props.onLabelLengthChange(v)}
-          isDisabled={props.autoLength}
+          disabled={props.autoLength}
         />
         <span title="Cut the strip into this many equal labels when printing">
           <NumberField
@@ -84,47 +86,48 @@ export function Toolbar(props: ToolbarProps) {
             onChange={(v) => Number.isFinite(v) && props.onLabelsCountChange(v)}
           />
         </span>
-      </KitToolbar.Group>
-      <KitToolbar.Group aria-label="Zoom">
-        <KitToolbar.Button iconOnly aria-label="Zoom out" title="Zoom out" onClick={props.onZoomOut}>
+      </Bar.Group>
+      <Bar.Group aria-label="Zoom">
+        <Button variant="ghost" iconOnly aria-label="Zoom out" tooltip="Zoom out" onClick={props.onZoomOut}>
           <Icon name={icon('ui:zoomOut')} />
-        </KitToolbar.Button>
+        </Button>
         <ZoomControl zoom={props.zoom} onZoomChange={props.onZoomSet} />
-        <KitToolbar.Button iconOnly aria-label="Zoom in" title="Zoom in" onClick={props.onZoomIn}>
+        <Button variant="ghost" iconOnly aria-label="Zoom in" tooltip="Zoom in" onClick={props.onZoomIn}>
           <Icon name={icon('ui:zoomIn')} />
-        </KitToolbar.Button>
-        <KitToolbar.Button iconOnly aria-label="Zoom to fit" title="Zoom to fit" onClick={props.onZoomFit}>
+        </Button>
+        <Button variant="ghost" iconOnly aria-label="Zoom to fit" tooltip="Zoom to fit" onClick={props.onZoomFit}>
           <Icon name={icon('ui:fit')} />
-        </KitToolbar.Button>
-        <KitToolbar.Button
+        </Button>
+        <Button
+          variant="ghost"
           iconOnly
           aria-label="Reset to 100%"
-          title="Reset to 100%, centered"
+          tooltip="Reset to 100%, centered"
           onClick={props.onZoomReset}
         >
           <Icon name={icon('ui:reset')} />
-        </KitToolbar.Button>
-      </KitToolbar.Group>
-      <KitToolbar.Group end aria-label="File">
+        </Button>
+      </Bar.Group>
+      <Bar.Group end aria-label="File">
         <PrinterStatusChip
           lastSeen={props.printerLastSeen}
           reachable={props.printerReachable}
           printing={props.printDisabled ?? false}
           onRefresh={props.onPrinterRefresh}
         />
-        <KitToolbar.Button onClick={props.onImport}>
+        <Button variant="ghost" onClick={props.onImport}>
           <Icon name={icon('ui:open')} size={16} /> Open .lbx
-        </KitToolbar.Button>
-        <KitToolbar.Button onClick={props.onExport}>
+        </Button>
+        <Button variant="ghost" onClick={props.onExport}>
           <Icon name={icon('ui:export')} size={16} /> Export .lbx
-        </KitToolbar.Button>
-        <KitToolbar.Button onClick={props.onPrint} disabled={props.printDisabled} title="Print to label printer">
+        </Button>
+        <Button variant="ghost" onClick={props.onPrint} disabled={props.printDisabled} tooltip="Print to label printer">
           Print
-        </KitToolbar.Button>
-        <KitToolbar.Button iconOnly aria-label="Preferences" title="Preferences" onClick={props.onOpenPrefs}>
+        </Button>
+        <Button variant="ghost" iconOnly aria-label="Preferences" tooltip="Preferences" onClick={props.onOpenPrefs}>
           <Icon name={icon('ui:settings')} />
-        </KitToolbar.Button>
-      </KitToolbar.Group>
-    </KitToolbar>
+        </Button>
+      </Bar.Group>
+    </Bar>
   );
 }

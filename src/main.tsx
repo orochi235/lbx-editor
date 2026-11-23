@@ -8,7 +8,7 @@ import '@weasel-js/theme/fonts.css';
 // component styles read from them.
 import '@weasel-js/ui/style.css';
 import '@weasel-js/labkit/styles.css';
-import { IconRegistryProvider } from '@weasel-js/core';
+import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { App } from './App';
 import { iconTables } from './icons';
 

@@ -33,7 +33,7 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
 
       const id = genNodeId();
       scene.add({
-        kind: 'leaf',
+        kind: 'mark',
         id,
         layer: 'objects' as LabelLayer,
         pose: { x: 10, y: 5, width: dims.width, height: dims.height },
@@ -46,7 +46,7 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
       });
       selection.set([id]);
     } catch {
-      toast.error('Image not readable', {
+      toast.danger('Image not readable', {
         description: `Chrome may not decode "${file.name}". Try a PNG or JPEG.`,
       });
     }
@@ -70,7 +70,7 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
         }
         for (const node of result.nodes) {
           scene.add({
-            kind: 'leaf',
+            kind: 'mark',
             id: asNodeId(node.id),
             layer: 'objects' as LabelLayer,
             pose: snapNodePose(node.data, node.pose, PRINT_DPI),
@@ -79,7 +79,7 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
         }
       });
     } catch {
-      toast.error('Not a readable .lbx', {
+      toast.danger('Not a readable .lbx', {
         description: `"${file.name}" couldn't be parsed as a P-touch label file.`,
       });
     }

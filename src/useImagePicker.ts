@@ -34,7 +34,7 @@ export function useImagePicker(tools: ToolsApi | null, paperWidth: number, paper
       // drag silently inserts nothing (the factory rejects on null pending).
       pendingImageRef.current = null;
       if (toolsRef.current?.active === 'image') toolsRef.current.setActive('select');
-      toast.error('Image not readable', {
+      toast.danger('Image not readable', {
         description: `Chrome may not decode "${file.name}". Try a PNG or JPEG.`,
       });
     }

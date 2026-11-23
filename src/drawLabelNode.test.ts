@@ -27,7 +27,7 @@ const barcodeData: LabelBarcodeData = {
 };
 
 const node = (over: Partial<LabelBarcodeData> = {}): LabelNode => ({
-  kind: 'leaf',
+  kind: 'mark',
   id: asNodeId('n1'),
   layer: 'objects',
   parent: null,
@@ -129,7 +129,7 @@ describe('drawLabelNode, barcode colors', () => {
 
 describe('drawLabelNode text', () => {
   const textNode = (horizontalAlignment: LabelTextData['horizontalAlignment']): LabelNode => ({
-    kind: 'leaf',
+    kind: 'mark',
     id: asNodeId('t1'),
     layer: 'objects',
     parent: null,

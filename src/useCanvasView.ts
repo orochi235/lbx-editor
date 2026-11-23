@@ -97,7 +97,8 @@ export function useCanvasView({ scene, autoLength, paperWidth, paperHeight }: Ca
 
   const applyFitView = useCallback((length: number, height: number, canvas: CanvasSize) => {
     applyFrame(
-      (c) => fitViewToBounds(paperBounds(length, height), c, viewRef.current, { padding: FIT_PADDING }),
+      (c) => fitViewToBounds(paperBounds(length, height), c, viewRef.current, { padding: FIT_PADDING })
+        ?? centeredView(length, height, c),
       canvas,
     );
   }, [applyFrame]);

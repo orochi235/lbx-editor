@@ -15,7 +15,7 @@ export function InspectorPanel({ id, title, defaultCollapsed = false, children }
     <SidebarPanel
       title={title}
       collapsed={collapsed}
-      onToggleCollapse={() => setCollapsed(!collapsed)}
+      onCollapsedChange={setCollapsed}
       className="inspector-panel"
     >
       {children}

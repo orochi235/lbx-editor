@@ -1,4 +1,4 @@
-import { StatusBar, StatusBarItem, StatusBarSpacer } from '@weasel-js/ui/components/StatusBar';
+import { Bar } from '@weasel-js/ui/components/Bar';
 import { useCursor, type CursorStore } from './cursorStore';
 import { usePrinterSummary, type PrinterSeen } from './printerStatus';
 import './editorStatusBar.css';
@@ -22,24 +22,24 @@ function mm(pt: number): string {
 function CursorReadout({ cursor }: { cursor: CursorStore }) {
   const point = useCursor(cursor);
   return (
-    <StatusBarItem className="editor-status__cursor">
+    <Bar.Readout className="editor-status__cursor">
       {point ? `x ${mm(point.x)} mm · y ${mm(point.y)} mm` : 'x — · y —'}
-    </StatusBarItem>
+    </Bar.Readout>
   );
 }
 
 export function EditorStatusBar(props: EditorStatusBarProps) {
   const printer = usePrinterSummary(props.printerLastSeen, props.printerReachable, props.printing);
   return (
-    <StatusBar ariaLabel="Editor status" divided className="editor-status">
-      <StatusBarItem>tool: {props.activeTool ?? '—'}</StatusBarItem>
-      <StatusBarItem className="editor-status__selection">
+    <Bar framed="status" label="Editor status" divided className="editor-status">
+      <Bar.Readout>tool: {props.activeTool ?? '—'}</Bar.Readout>
+      <Bar.Readout className="editor-status__selection">
         {props.selectedCount === 0 ? 'nothing selected' : `${props.selectedCount} selected`}
-      </StatusBarItem>
+      </Bar.Readout>
       <CursorReadout cursor={props.cursor} />
-      <StatusBarSpacer />
-      <StatusBarItem title={printer.tooltip}>{printer.text}</StatusBarItem>
-      <StatusBarItem className="editor-status__zoom">zoom {props.zoomPercent}%</StatusBarItem>
-    </StatusBar>
+      <Bar.Spacer />
+      <Bar.Readout title={printer.tooltip}>{printer.text}</Bar.Readout>
+      <Bar.Readout className="editor-status__zoom">zoom {props.zoomPercent}%</Bar.Readout>
+    </Bar>
   );
 }

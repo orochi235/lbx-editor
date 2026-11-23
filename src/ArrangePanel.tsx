@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
-import { ButtonBar } from '@weasel-js/ui/components/ButtonBar';
-import { ToggleBar } from '@weasel-js/ui/components/ToggleBar';
+import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { PropertyList, PropertyNote, PropertyRow } from '@weasel-js/ui/components/Properties';
 import { Icon } from '@weasel-js/ui';
 import type { NodeId, Scene, SelectionApi } from '@weasel-js/core';
@@ -23,12 +22,12 @@ import { PRINT_DPI } from './printDpi';
 type Reference = 'key' | 'selection' | 'label';
 
 const EDGES: { edge: AlignEdge; title: string; icon: IconRef }[] = [
-  { edge: 'left', title: 'Align left edges', icon: icon('core:alignLeft') },
-  { edge: 'center-x', title: 'Align horizontal centers', icon: icon('core:alignCenterX') },
-  { edge: 'right', title: 'Align right edges', icon: icon('core:alignRight') },
-  { edge: 'top', title: 'Align top edges', icon: icon('core:alignTop') },
-  { edge: 'center-y', title: 'Align vertical centers', icon: icon('core:alignCenterY') },
-  { edge: 'bottom', title: 'Align bottom edges', icon: icon('core:alignBottom') },
+  { edge: 'left', title: 'Align left edges', icon: icon('editing:alignLeft') },
+  { edge: 'center-x', title: 'Align horizontal centers', icon: icon('editing:alignCenterX') },
+  { edge: 'right', title: 'Align right edges', icon: icon('editing:alignRight') },
+  { edge: 'top', title: 'Align top edges', icon: icon('editing:alignTop') },
+  { edge: 'center-y', title: 'Align vertical centers', icon: icon('editing:alignCenterY') },
+  { edge: 'bottom', title: 'Align bottom edges', icon: icon('editing:alignBottom') },
 ];
 
 const MATCHES: { dims: MatchDims; title: string; icon: ReactNode }[] = [
@@ -92,8 +91,8 @@ export function ArrangePanel({ scene, selection, labelRect }: ArrangePanelProps)
         <ActionBar group="reorder" />
       </PropertyRow>
       <PropertyRow label="Align to" group>
-        <ToggleBar<Reference>
-          ariaLabel="Align to"
+        <SegmentedBar<Reference>
+          aria-label="Align to"
           size="sm"
           value={reference}
           onChange={(next) => next && setChoice(next)}
@@ -108,8 +107,9 @@ export function ArrangePanel({ scene, selection, labelRect }: ArrangePanelProps)
         <PropertyNote>Key: {nodeSummary(keyNode.data)}</PropertyNote>
       )}
       <PropertyRow label="Align" group>
-        <ButtonBar
-          ariaLabel="Align"
+        <SegmentedBar
+          mode="momentary"
+          aria-label="Align"
           size="sm"
           items={EDGES.map(({ edge, title, icon: glyph }) => ({
             value: edge,
@@ -122,8 +122,9 @@ export function ArrangePanel({ scene, selection, labelRect }: ArrangePanelProps)
         />
       </PropertyRow>
       <PropertyRow label="Match size" group>
-        <ButtonBar
-          ariaLabel="Match size"
+        <SegmentedBar
+          mode="momentary"
+          aria-label="Match size"
           size="sm"
           items={MATCHES.map(({ dims, title, icon }) => ({
             value: dims,

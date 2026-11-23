@@ -22,7 +22,7 @@ interface InspectorProps {
 /** The right-hand column: one collapsible panel per concern. */
 export function Inspector({ scene, selection, labelRect, printer, debug }: InspectorProps) {
   return (
-    <Sidebar side="right" ariaLabel="Inspector" className="inspector">
+    <Sidebar side="right" aria-label="Inspector" className="inspector">
       <InspectorPanel id="properties" title="Properties">
         <PropertyPanel scene={scene} selection={selection} />
       </InspectorPanel>

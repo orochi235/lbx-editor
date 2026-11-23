@@ -14,13 +14,13 @@ interface DiagnosticCalloutProps {
 export function DiagnosticCallout({ diagnostic, anchorRect, total, onDismiss }: DiagnosticCalloutProps) {
   return (
     <Callout
-      isOpen
+      open
       className="diagnostic-callout"
       anchorRect={anchorRect}
       placement="top"
-      stance={diagnostic.severity === 'error' ? 'danger' : 'important'}
+      grade={diagnostic.severity === 'error' ? 'danger' : 'warn'}
       title={diagnostic.title}
-      // Dismissal is ours: `isOpen` stays true while the finding
+      // Dismissal is ours: `open` stays true while the finding
       // stands, and `onDismiss` — the × or Escape, never the
       // incidental close a non-modal popover does when a click
       // lands on the artwork — is what retires it.
