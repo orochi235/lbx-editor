@@ -2,6 +2,17 @@
 
 Known problems, not yet fixed.
 
+## CLAUDE.md still describes the 1.11.0 app
+
+Found reading the app at fcec91b for weasel's guide, Chapter 56 (2026-12-13). CLAUDE.md says weasel is pinned at
+exactly 1.11.0 (lines ~9 and ~134); `package.json` pins 2.0.0. It calls the header labkit's `Toolbar` and the footer
+the kit `StatusBar` (~175); both are ui's `Bar`, and `ZoomControl` comes from `@weasel-js/ui/components/ZoomControl`.
+It says print uses "the same `drawOne` as the screen" (~160, and `printRender.ts`'s comment); print passes
+`printDrawOne`, the same `drawLabelNode` without the ink remap and with black-on-white barcodes. The barcode-background
+item says "hence the `^0.2.2` range" (~290); the range is `^0.3.1`. Also, `detectTapeSize`'s comment in `lbxImport.ts`
+says its widths can't drift from what export uses, but export reads bil-lbx's `TAPE` through `TAPE_FORMAT_MAP`, a
+second table. Closes when CLAUDE.md and those comments describe the code.
+
 ## The hand tool warns on every render (fix waiting on a weasel release)
 
 Weasel 1.11.0 logs `[SceneCanvas] tools prop overrides bundled "hand" tool` in development on every
