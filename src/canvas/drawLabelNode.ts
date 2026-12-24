@@ -2,11 +2,6 @@
  * Node → draw commands, shared by the on-screen canvas and the print raster:
  * `renderLabelToRgba` takes this as its `drawOne`, so print is the screen's
  * rendering at printer resolution and WYSIWYG holds by construction.
- *
- * Lives outside App.tsx so it can be tested. App.tsx imports obwat, whose dist
- * uses extensionless relative imports that vitest's node resolution can't
- * follow — importing the app from a test fails before any test runs. Nothing
- * here needs obwat.
  */
 import {
   getImageBitmap,

@@ -66,8 +66,10 @@ Outcomes, in pipeline order:
   cassette (flashing red LED on the PT-P710BT; clears on a valid job or
   power cycle). If the printer is on and sizes match, IT PRINTS REAL TAPE
   — check before clicking.
-- `Print blocked …` → `printPreflight` refused the document (undersized
-  barcode, tape mismatch). Nothing rendered; fix the label, not the code.
+- `Print blocked …` → `printPreflight` refused a barcode (too small, or it
+  doesn't encode). Nothing rendered; fix the label, not the code.
+- `Tape size mismatch …` → the printer holds a different width from the
+  label's. Nothing rendered; change one or the other.
 
 Capture the actual print pixels:
 

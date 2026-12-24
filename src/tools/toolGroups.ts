@@ -10,10 +10,6 @@
  *
  * `group` is documented as a free-form string, which is what makes this the
  * consumer's call rather than a kit change.
- *
- * This module holds no React and imports nothing from weasel at runtime, so a
- * test can load it — importing App.tsx pulls in obwat, whose dist uses
- * extensionless imports vitest won't resolve.
  */
 
 /**

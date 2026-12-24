@@ -4,7 +4,7 @@
  * Every geometry claim this app makes about `.lbx` was measured in one
  * direction only — reading files P-touch wrote. The write direction is
  * inferred by inverting that measurement, and inference is not evidence:
- * `lbxExport.ts` says so out loud about the barcode brush ("P-touch may or may
+ * `barcodeToLbx.ts` says so out loud about the barcode brush ("P-touch may or may
  * not honor a brush on a barcode — unverified"), and the same gap sits under
  * the 2D box conversion, the per-symbology module-size attributes, and the
  * PDF417 row/column pin.
@@ -74,10 +74,8 @@ for (const probe of probes) {
   // question about us while looking like an answer about P-touch, so the
   // failure has to surface here rather than after the measurement.
   //
-  // Matched as a set rather than pairwise by index, because bil-lbx's parser
-  // returns objects grouped by type rather than in document order — a real
-  // problem for z-order, and a separate one from whether a probe is placed
-  // where it says it is.
+  // Matched as a set rather than pairwise by index, so an importer that loses
+  // document order says that below, not that every object went missing.
   const buf = await readFile(path);
   const reimported = await importLbx(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
   const key = (n: { data: { kind: string }; pose: LabelPose }) =>
@@ -107,7 +105,7 @@ console.log(
 if (orderLost.length > 0) {
   console.log(
     `note: document order was not preserved reimporting ${orderLost.join(', ')} — ` +
-      "bil-lbx's parser returns objects grouped by type, so z-order is lost on import. " +
+      'z-order is lost on import. ' +
       'Does not affect the files themselves; the XML is written in the order given here.',
   );
 }
