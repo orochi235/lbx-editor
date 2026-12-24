@@ -18,7 +18,9 @@ export function CustomFontsPanel() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void listCustomFonts().then(setFonts);
+    listCustomFonts().then(setFonts, (err: unknown) => {
+      setError(err instanceof Error ? err.message : 'Failed to list fonts');
+    });
   }, []);
 
   async function handleAdded(key: string) {
@@ -86,6 +88,8 @@ export function CustomFontsPanel() {
 
       {addOpen ? (
         <CustomFontForm
+          error={error}
+          onError={setError}
           onAdded={(key) => void handleAdded(key)}
           onCancel={() => {
             setAddOpen(false);
