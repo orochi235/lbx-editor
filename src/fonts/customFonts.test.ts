@@ -175,6 +175,7 @@ describe('IndexedDB-less environments (no indexedDB global)', () => {
       { weight: 400, style: 'normal' },
       expect.any(String),
       expect.any(String),
+      { replace: true },
     );
   });
 
