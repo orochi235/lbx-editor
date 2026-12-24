@@ -1,20 +1,14 @@
 import { useCallback, useRef, useState, type RefObject } from 'react';
 import type { Scene } from '@weasel-js/core';
 import { toast } from '@weasel-js/ui/components/Toast';
-import {
-  rgbaToRaster,
-  NoGrantedDeviceError,
-  type BrotherPrinter,
-  type DitherAlgorithm,
-  type PrinterStatus,
-} from 'obwat';
+import { rgbaToRaster, type BrotherPrinter, type DitherAlgorithm } from 'obwat';
 import { tapeWidthMm, type LabelLayer, type LabelNodeData, type LabelPose, type TapeSize } from '@/document/label';
 import { sliceRasterAtCuts } from '@/document/cutMarks';
 import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { renderForPrint } from './printRender';
 import { registerFonts, canvasFontsInUse } from '@/fonts/fonts';
 import { barcodeProblemIn, tapeMismatchMessage } from './printPreflight';
-import { forgetUsbGrant, rememberUsbGrant, usbGrantRemembered } from './usbGrant';
+import { sendJob } from './sendJob';
 
 interface PrintJobArgs {
   printerRef: RefObject<BrotherPrinter | null>;
@@ -99,42 +93,7 @@ export function usePrintJob({
       // Cut marks slice the job into pages; the cutter fires between pages
       // (with auto-cut on), printing the document as a strip of labels.
       const job = sliceRasterAtCuts(raster, cutMarks, media.dpi);
-      const jobOpts = { tapeWidthMm: widthMm, autoCut, marginDots: 0 };
-
-      let status: PrinterStatus;
-      try {
-        // Zero-click path: an already-granted device. The facade's mutex waits
-        // out any in-flight keepalive tick (≤2 s; Chrome's user-activation
-        // window comfortably outlives it if we fall through to the picker).
-        status = await printer.print(job, jobOpts);
-      } catch (err) {
-        if (!(err instanceof NoGrantedDeviceError)) throw err;
-        if (usbGrantRemembered()) {
-          // One-shot hint: forgetting the grant means a repeat click falls through to
-          // the picker, so a revoked permission can't dead-end the Print button.
-          forgetUsbGrant();
-          toast.danger('Printer not found', {
-            description:
-              'It may have auto-powered off. Press its power button, then print again.',
-          });
-          return;
-        }
-        await printer.requestDevice();
-        status = await printer.print(job, jobOpts);
-      }
-      // A grant exists (the print went through) — remember for the
-      // asleep-vs-never-granted hint. Serial grants don't persist, so
-      // the flag stays USB-only.
-      if ('usb' in navigator) rememberUsbGrant();
-      if (status.hasError) {
-        toast.danger('Printer reported an error', {
-          description: 'Check the tape and that the cover is closed.',
-        });
-      } else if (status.incomplete) {
-        toast.warn('Print sent, status unclear', {
-          description: "The printer's status reply was incomplete — check the printer.",
-        });
-      }
+      await sendJob(printer, job, { tapeWidthMm: widthMm, autoCut, marginDots: 0 });
     } catch (err) {
       // Dismissing the device/port picker is a normal cancel, not a failure.
       if (err instanceof DOMException && err.name === 'NotFoundError') return;

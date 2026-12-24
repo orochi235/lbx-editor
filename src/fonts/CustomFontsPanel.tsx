@@ -1,25 +1,8 @@
 import { useEffect, useState } from 'react';
-import {
-  addCustomFont,
-  customFontKey,
-  inferFontMeta,
-  listCustomFonts,
-  removeCustomFont,
-  validateFilePair,
-  validateMetricsJson,
-  type CustomFontSummary,
-} from './customFonts';
 import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
-import { PropertyField, PropertyList } from '@weasel-js/ui/components/Properties';
+import { CustomFontForm } from './CustomFontForm';
+import { listCustomFonts, removeCustomFont, type CustomFontSummary } from './customFonts';
 import './customFontsPanel.css';
-
-interface PendingUpload {
-  jsonFile: File;
-  pngFile: File;
-  family: string;
-  weight: number;
-  italic: boolean;
-}
 
 /** Sidebar panel: lists stored custom (uploaded) MSDF fonts and lets the
  *  user add a new one from a baked atlas pair (.json metrics + .png atlas,
@@ -32,87 +15,30 @@ export function CustomFontsPanel() {
   // atlas is stored but the live glyphs don't update until reload.
   const [overwrittenKeys, setOverwrittenKeys] = useState<Set<string>>(new Set());
   const [addOpen, setAddOpen] = useState(false);
-  const [pending, setPending] = useState<PendingUpload | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void listCustomFonts().then(setFonts);
   }, []);
 
-  async function handleFilesPicked(fileList: FileList | null) {
+  async function handleAdded(key: string) {
+    setAddOpen(false);
     setError(null);
-    setPending(null);
-    if (!fileList) return;
-    const files = Array.from(fileList);
-    const check = validateFilePair(files);
-    if (!check.ok) {
-      setError(check.error);
-      return;
-    }
-    const { jsonFile, pngFile } = check.pair;
-
-    let text: string;
-    try {
-      text = await jsonFile.text();
-    } catch {
-      setError('Could not read the metrics file');
-      return;
-    }
-    const metricsCheck = validateMetricsJson(text);
-    if (!metricsCheck.ok) {
-      setError(metricsCheck.error);
-      return;
-    }
-    const meta = inferFontMeta(metricsCheck.parsed, jsonFile.name);
-    setPending({
-      jsonFile,
-      pngFile,
-      family: meta.family,
-      weight: meta.weight,
-      italic: meta.style === 'italic',
-    });
-  }
-
-  async function handleConfirmAdd() {
-    if (!pending) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const family = pending.family.trim();
-      const style = pending.italic ? 'italic' : 'normal';
-      const key = customFontKey(family, pending.weight, style);
-      const wasRemoved = removedKeys.has(key);
-      // Only a genuine re-registration (the key was already live, not one
-      // the user just removed) leaves stale glyphs until reload.
-      const isOverwrite = !wasRemoved && fonts.some((f) => f.key === key);
-
-      const metricsJson = await pending.jsonFile.text();
-      await addCustomFont({
-        family,
-        weight: pending.weight,
-        style,
-        metricsJson,
-        atlasBlob: pending.pngFile,
+    // Only a genuine re-registration (the key was already live, not one
+    // the user just removed) leaves stale glyphs until reload.
+    if (removedKeys.has(key)) {
+      setRemovedKeys((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
       });
-
-      setPending(null);
-      setAddOpen(false);
+    } else if (fonts.some((f) => f.key === key)) {
+      setOverwrittenKeys((prev) => new Set(prev).add(key));
+    }
+    try {
       setFonts(await listCustomFonts());
-      if (wasRemoved) {
-        setRemovedKeys((prev) => {
-          const next = new Set(prev);
-          next.delete(key);
-          return next;
-        });
-      }
-      if (isOverwrite) {
-        setOverwrittenKeys((prev) => new Set(prev).add(key));
-      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add font');
-    } finally {
-      setBusy(false);
+      setError(err instanceof Error ? err.message : 'Failed to list fonts');
     }
   }
 
@@ -158,75 +84,18 @@ export function CustomFontsPanel() {
 
       {error && !addOpen && <p className="custom-fonts-panel__error">{error}</p>}
 
-      {!addOpen && (
+      {addOpen ? (
+        <CustomFontForm
+          onAdded={(key) => void handleAdded(key)}
+          onCancel={() => {
+            setAddOpen(false);
+            setError(null);
+          }}
+        />
+      ) : (
         <Button size="sm" fullWidth onClick={() => setAddOpen(true)}>
           Add font…
         </Button>
-      )}
-
-      {addOpen && (
-        <div className="custom-fonts-panel__form">
-          <label className="custom-fonts-panel__file">
-            Atlas pair (.json + .png)
-            <input
-              type="file"
-              accept=".json,.png"
-              multiple
-              onChange={(e) => void handleFilesPicked(e.target.files)}
-            />
-          </label>
-
-          {pending && (
-            <PropertyList>
-              <PropertyField
-                kind="string"
-                label="Family"
-                value={pending.family}
-                onChange={(family) => setPending({ ...pending, family })}
-              />
-              <PropertyField
-                kind="number"
-                label="Weight"
-                step={100}
-                min={100}
-                max={900}
-                value={pending.weight}
-                onChange={(weight) => setPending({ ...pending, weight })}
-              />
-              <PropertyField
-                kind="boolean"
-                label="Italic"
-                value={pending.italic}
-                onChange={(italic) => setPending({ ...pending, italic })}
-              />
-            </PropertyList>
-          )}
-
-          {error && <p className="custom-fonts-panel__error">{error}</p>}
-
-          <div className="custom-fonts-panel__actions">
-            {pending && (
-              <Button
-                size="sm"
-                stance="confirm"
-                onClick={() => void handleConfirmAdd()}
-                disabled={busy || !pending.family.trim()}
-              >
-                Add
-              </Button>
-            )}
-            <Button
-              size="sm"
-              onClick={() => {
-                setAddOpen(false);
-                setPending(null);
-                setError(null);
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
       )}
     </div>
   );

@@ -1,0 +1,143 @@
+import { useState } from 'react';
+import { Button } from '@weasel-js/ui/components/Button';
+import { PropertyField, PropertyList } from '@weasel-js/ui/components/Properties';
+import {
+  addCustomFont,
+  customFontKey,
+  inferFontMeta,
+  validateFilePair,
+  validateMetricsJson,
+} from './customFonts';
+
+interface PendingUpload {
+  jsonFile: File;
+  pngFile: File;
+  family: string;
+  weight: number;
+  italic: boolean;
+}
+
+/** Adds one font from a baked atlas pair: pick the files, correct what the
+ *  metrics say about them, and store them. */
+export function CustomFontForm({ onAdded, onCancel }: {
+  onAdded: (key: string) => void;
+  onCancel: () => void;
+}) {
+  const [pending, setPending] = useState<PendingUpload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function handleFilesPicked(fileList: FileList | null) {
+    setError(null);
+    setPending(null);
+    if (!fileList) return;
+    const files = Array.from(fileList);
+    const check = validateFilePair(files);
+    if (!check.ok) {
+      setError(check.error);
+      return;
+    }
+    const { jsonFile, pngFile } = check.pair;
+
+    let text: string;
+    try {
+      text = await jsonFile.text();
+    } catch {
+      setError('Could not read the metrics file');
+      return;
+    }
+    const metricsCheck = validateMetricsJson(text);
+    if (!metricsCheck.ok) {
+      setError(metricsCheck.error);
+      return;
+    }
+    const meta = inferFontMeta(metricsCheck.parsed, jsonFile.name);
+    setPending({
+      jsonFile,
+      pngFile,
+      family: meta.family,
+      weight: meta.weight,
+      italic: meta.style === 'italic',
+    });
+  }
+
+  async function handleConfirmAdd() {
+    if (!pending) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const family = pending.family.trim();
+      const style = pending.italic ? 'italic' : 'normal';
+      const metricsJson = await pending.jsonFile.text();
+      await addCustomFont({
+        family,
+        weight: pending.weight,
+        style,
+        metricsJson,
+        atlasBlob: pending.pngFile,
+      });
+      onAdded(customFontKey(family, pending.weight, style));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add font');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="custom-fonts-panel__form">
+      <label className="custom-fonts-panel__file">
+        Atlas pair (.json + .png)
+        <input
+          type="file"
+          accept=".json,.png"
+          multiple
+          onChange={(e) => void handleFilesPicked(e.target.files)}
+        />
+      </label>
+
+      {pending && (
+        <PropertyList>
+          <PropertyField
+            kind="string"
+            label="Family"
+            value={pending.family}
+            onChange={(family) => setPending({ ...pending, family })}
+          />
+          <PropertyField
+            kind="number"
+            label="Weight"
+            step={100}
+            min={100}
+            max={900}
+            value={pending.weight}
+            onChange={(weight) => setPending({ ...pending, weight })}
+          />
+          <PropertyField
+            kind="boolean"
+            label="Italic"
+            value={pending.italic}
+            onChange={(italic) => setPending({ ...pending, italic })}
+          />
+        </PropertyList>
+      )}
+
+      {error && <p className="custom-fonts-panel__error">{error}</p>}
+
+      <div className="custom-fonts-panel__actions">
+        {pending && (
+          <Button
+            size="sm"
+            stance="confirm"
+            onClick={() => void handleConfirmAdd()}
+            disabled={busy || !pending.family.trim()}
+          >
+            Add
+          </Button>
+        )}
+        <Button size="sm" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
