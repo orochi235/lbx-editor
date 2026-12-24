@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import type { LabelBarcodeData } from '@/document/label';
 import {
+  barcodeProblemIn,
   tapeMismatchMessage,
   unrenderableBarcodeMessage,
   undersizedBarcodeMessage,
@@ -50,5 +52,36 @@ describe('undersizedBarcodeMessage', () => {
 
   it('passes when every barcode is big enough', () => {
     expect(undersizedBarcodeMessage(0)).toBeNull();
+  });
+});
+
+describe('barcodeProblemIn', () => {
+  const barcode: LabelBarcodeData = {
+    kind: 'barcode',
+    protocol: 'CODE128',
+    data: '12345678',
+    barWidth: 1.2,
+    barRatio: '1:3',
+    humanReadable: false,
+    humanReadableAlignment: 'CENTER',
+    checkDigit: false,
+    zeroFill: false,
+    opaqueBackground: true,
+  };
+  const at = (width: number) => ({ x: 0, y: 12, width, height: 40 });
+  const fine = { data: barcode, pose: at(120) };
+  const tiny = { data: barcode, pose: at(20) };
+  const broken = { data: { ...barcode, protocol: 'EAN13' as const, data: 'nope' }, pose: at(120) };
+
+  it('passes barcodes that render, even ones a scanner may struggle with', () => {
+    expect(barcodeProblemIn([fine, { data: barcode, pose: at(55) }], 180)).toBeNull();
+  });
+
+  it('counts the barcodes too small to render', () => {
+    expect(barcodeProblemIn([fine, tiny, tiny], 180)).toBe(undersizedBarcodeMessage(2));
+  });
+
+  it('names a barcode with no symbol first', () => {
+    expect(barcodeProblemIn([tiny, broken], 180)).toBe(unrenderableBarcodeMessage(1));
   });
 });

@@ -3,14 +3,8 @@ import type { NodeId, Scene } from '@weasel-js/core';
 import { PropertyField, PropertySpan } from '@weasel-js/ui/components/Properties';
 import type { BarcodeProtocol, QrEccLevel } from 'bil-lbx';
 import type { LabelNodeData, LabelLayer, LabelPose } from '@/document/label';
-import {
-  barcodeModuleDots,
-  moduleFitness,
-  DRAWN_PROTOCOLS,
-  symbologyOf,
-  type BarcodeSymbol,
-} from '@/barcode';
-import { barcodeSymbolOf } from '@/document/barcodeSymbol';
+import { DRAWN_PROTOCOLS, symbologyOf } from '@/barcode';
+import { barcodePrintabilityAt, type BarcodePrintability } from '@/checks/barcodePrintability';
 import { snapNodePose } from '@/printhead/dotSnap';
 import { PRINT_DPI } from '@/printhead/tapeMedia';
 
@@ -47,9 +41,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
   }, [scene, nodeId, pose]);
   const update = (partial: Partial<BarcodeData>) => commit({ ...data, ...partial });
 
-  // The same encode the canvas runs, so what the panel reports is exactly what
-  // got drawn — including the check digit the encoder appended.
-  const result = barcodeSymbolOf(data);
+  const printability = barcodePrintabilityAt(data, pose, PRINT_DPI);
   const symbology = symbologyOf(data.protocol);
   // An imported file can carry a symbology we don't draw. Offer it as the
   // current value so opening the panel never silently re-encodes the node —
@@ -80,17 +72,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
         onChange={(text) => update({ data: text })}
       />
 
-      {!result.ok && (
-        <PropertySpan className="prop-message prop-message--error">
-          {result.reason === 'unsupported'
-            ? `${result.detail} — this prints as a blank box, so printing is blocked.`
-            : result.detail}
-        </PropertySpan>
-      )}
-      {result.ok && result.text !== data.data && (
-        <PropertySpan className="prop-message">Encodes as {result.text}</PropertySpan>
-      )}
-      {result.ok && <SizeWarning symbol={result} pose={pose} />}
+      <PrintabilityMessage printability={printability} data={data.data} />
 
       {symbology.barRatio && (
         <PropertyField
@@ -183,24 +165,41 @@ function HumanReadableFields({ data, onChange }: {
 }
 
 /**
- * Flags a barcode scaled too small to scan. The canvas draws crisp bars at any
- * size, so nothing on screen shows that the modules have shrunk below what the
- * printhead resolves — the panel is where the size is set, so it's where the
- * limit belongs. Printing blocks separately on the impossible case.
+ * What the canvas can't show about the symbol: why it has none, what it
+ * encodes as, or that its modules are finer than the printhead resolves. The
+ * size is set in this panel, so its limit belongs here too.
  */
-function SizeWarning({ symbol, pose }: { symbol: BarcodeSymbol; pose: LabelPose }) {
-  const dots = barcodeModuleDots(symbol, pose, PRINT_DPI);
-  const fitness = moduleFitness(dots);
-  if (fitness === 'ok') return null;
-
+function PrintabilityMessage({ printability, data }: { printability: BarcodePrintability; data: string }) {
+  if (printability.state === 'unencodable') {
+    const { reason, detail } = printability.failure;
+    return (
+      <PropertySpan className="prop-message prop-message--error">
+        {reason === 'unsupported'
+          ? `${detail} — this prints as a blank box, so printing is blocked.`
+          : detail}
+      </PropertySpan>
+    );
+  }
+  const { state, symbol, moduleDots } = printability;
+  const dots = moduleDots.toFixed(2);
   const dimension = symbol.kind === '2d' ? 'W and H' : 'W';
   return (
-    <PropertySpan className={`prop-message prop-message--${fitness === 'unrenderable' ? 'error' : 'warn'}`}>
-      {fitness === 'unrenderable'
-        ? `Too small to print: each module is ${dots.toFixed(2)} printer dots, under the
-           one dot it needs to appear at all. Printing is blocked until ${dimension} grows.`
-        : `Small enough that scanners may struggle: each module is ${dots.toFixed(2)} printer
-           dots, under the 2 that clear the usual minimums. Increase ${dimension} to be safe.`}
-    </PropertySpan>
+    <>
+      {symbol.text !== data && (
+        <PropertySpan className="prop-message">Encodes as {symbol.text}</PropertySpan>
+      )}
+      {state === 'unrenderable' && (
+        <PropertySpan className="prop-message prop-message--error">
+          {`Too small to print: each module is ${dots} printer dots, under the
+            one dot it needs to appear at all. Printing is blocked until ${dimension} grows.`}
+        </PropertySpan>
+      )}
+      {state === 'marginal' && (
+        <PropertySpan className="prop-message prop-message--warn">
+          {`Small enough that scanners may struggle: each module is ${dots} printer
+            dots, under the 2 that clear the usual minimums. Increase ${dimension} to be safe.`}
+        </PropertySpan>
+      )}
+    </>
   );
 }

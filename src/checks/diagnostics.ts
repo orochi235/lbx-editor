@@ -9,9 +9,8 @@
  * Pure: geometry in, findings out. The presentation (anchored callouts) and the
  * preference gating it live in useDocumentChecks and DiagnosticCallout.
  */
-import { barcodeModuleDots, moduleFitness } from '@/barcode';
-import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import type { LabelNodeData, LabelPose } from '@/document/label';
+import { barcodePrintabilityAt } from './barcodePrintability';
 
 export type DiagnosticSeverity = 'error' | 'warning';
 
@@ -46,17 +45,14 @@ function dots(n: number): string {
 
 function checkBarcode(node: CheckedNode, geometry: DocumentGeometry): Diagnostic | null {
   if (node.data.kind !== 'barcode') return null;
-  const symbol = barcodeSymbolOf(node.data);
-  // An unencodable payload is already reported in the property panel and
-  // blocks printing; this check is only about size.
-  if (!symbol.ok) return null;
+  const found = barcodePrintabilityAt(node.data, node.pose, geometry.dpi);
+  // A barcode with no symbol shows on the canvas as a placeholder box, so only
+  // size needs saying here.
+  if (found.state === 'unencodable' || found.state === 'ok') return null;
 
-  const moduleDots = barcodeModuleDots(symbol, node.pose, geometry.dpi);
-  const fitness = moduleFitness(moduleDots);
-  if (fitness === 'ok') return null;
-
+  const { symbol, moduleDots } = found;
   const grow = symbol.kind === '2d' ? 'width and height' : 'width';
-  return fitness === 'unrenderable'
+  return found.state === 'unrenderable'
     ? {
         nodeId: node.id,
         severity: 'error',

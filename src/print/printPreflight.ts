@@ -1,8 +1,10 @@
 /**
- * Pre-print check: does the label's tape size match what the printer says is
- * loaded? Sending a mismatched job just makes the printer blink red and
- * reply with a generic error, so catch it before the job leaves the app.
+ * What stops a print before tape is spent: the wrong cassette, which makes the
+ * printer blink red and reply with a generic error, and a barcode that would
+ * come out as a box or a smear.
  */
+import { barcodePrintabilityAt } from '@/checks/barcodePrintability';
+import type { LabelNodeData, LabelPose } from '@/document/label';
 
 /**
  * Alert copy for a tape mismatch, or null when there's nothing to block on —
@@ -52,4 +54,20 @@ export function undersizedBarcodeMessage(count: number): string | null {
     `than a single printer dot, so they'd merge into a smear instead of a ` +
     `readable symbol. Make them wider, then print again.`
   );
+}
+
+/** Why the label's barcodes can't print, or null when they all can. */
+export function barcodeProblemIn(
+  nodes: Iterable<{ data: LabelNodeData; pose: LabelPose }>,
+  dpi: number,
+): string | null {
+  let unencodable = 0;
+  let undersized = 0;
+  for (const { data, pose } of nodes) {
+    if (data.kind !== 'barcode') continue;
+    const { state } = barcodePrintabilityAt(data, pose, dpi);
+    if (state === 'unencodable') unencodable++;
+    else if (state === 'unrenderable') undersized++;
+  }
+  return unrenderableBarcodeMessage(unencodable) ?? undersizedBarcodeMessage(undersized);
 }

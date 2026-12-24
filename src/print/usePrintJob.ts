@@ -9,17 +9,11 @@ import {
   type PrinterStatus,
 } from 'obwat';
 import { tapeWidthMm, type LabelLayer, type LabelNodeData, type LabelPose, type TapeSize } from '@/document/label';
-import { barcodeModuleDots, moduleFitness } from '@/barcode';
-import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import { sliceRasterAtCuts } from '@/document/cutMarks';
 import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { renderForPrint } from './printRender';
 import { registerFonts, canvasFontsInUse } from '@/fonts/fonts';
-import {
-  tapeMismatchMessage,
-  unrenderableBarcodeMessage,
-  undersizedBarcodeMessage,
-} from './printPreflight';
+import { barcodeProblemIn, tapeMismatchMessage } from './printPreflight';
 
 /** Set once a USB device grant exists; lets us distinguish "printer asleep" from "never granted". */
 const USB_GRANT_FLAG = 'lbx-editor.hasUsbGrant';
@@ -58,26 +52,12 @@ export function usePrintJob({
       });
       return;
     }
-    // Preflight before touching the printer: a barcode we can't encode draws
-    // as a placeholder box, and one scaled under a dot per module prints as a
-    // smear. Either way the tape is spent on a label whose barcode isn't one.
-    // Skipped wholesale when pre-print checks are off — the user has said they
-    // want the job sent regardless, and the printer remains the authority.
-    let unrenderable = 0;
-    let undersized = 0;
-    for (const [, node] of (preflightChecks ? scene.nodes : [])) {
-      if (node.data.kind !== 'barcode') continue;
-      const symbol = barcodeSymbolOf(node.data);
-      if (!symbol.ok) {
-        unrenderable++;
-      } else if (
-        moduleFitness(barcodeModuleDots(symbol, node.pose, PRINT_DPI)) === 'unrenderable'
-      ) {
-        undersized++;
-      }
-    }
-    const barcodeProblem = unrenderableBarcodeMessage(unrenderable)
-      ?? undersizedBarcodeMessage(undersized);
+    // Preflight before touching the printer. Skipped wholesale when pre-print
+    // checks are off — the user has said they want the job sent regardless, and
+    // the printer remains the authority.
+    const barcodeProblem = preflightChecks
+      ? barcodeProblemIn(scene.nodes.values(), PRINT_DPI)
+      : null;
     if (barcodeProblem) {
       onBlocked();
       toast.danger('Print blocked', { description: barcodeProblem });
