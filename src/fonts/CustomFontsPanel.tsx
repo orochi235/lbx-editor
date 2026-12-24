@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
 import { CustomFontForm } from './CustomFontForm';
 import { listCustomFonts, removeCustomFont, type CustomFontSummary } from './customFonts';
+import { markFamilyRegistered } from './fonts';
 import './customFontsPanel.css';
 
 /** Sidebar panel: lists stored custom (uploaded) MSDF fonts and lets the
@@ -10,10 +11,6 @@ import './customFontsPanel.css';
 export function CustomFontsPanel() {
   const [fonts, setFonts] = useState<CustomFontSummary[]>([]);
   const [removedKeys, setRemovedKeys] = useState<Set<string>>(new Set());
-  // Keys re-added over an existing record: weasel's registerFont silently
-  // skips an already-registered (family,weight,style), so the corrected
-  // atlas is stored but the live glyphs don't update until reload.
-  const [overwrittenKeys, setOverwrittenKeys] = useState<Set<string>>(new Set());
   const [addOpen, setAddOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,15 +20,8 @@ export function CustomFontsPanel() {
     });
   }, []);
 
-  async function handleAdded(key: string) {
-    setAddOpen(false);
-    setError(null);
-    // Only a genuine re-registration (the key was already live, not one
-    // the user just removed) leaves stale glyphs until reload.
-    if (!removedKeys.has(key) && fonts.some((f) => f.key === key)) {
-      setOverwrittenKeys((prev) => new Set(prev).add(key));
-    }
-    // It may have been removed since Add was pressed, which this render can't see.
+  async function handleAdded(family: string, key: string) {
+    markFamilyRegistered(family);
     setRemovedKeys((prev) => new Set([...prev].filter((removed) => removed !== key)));
     try {
       setFonts(await listCustomFonts());
@@ -65,10 +55,6 @@ export function CustomFontsPanel() {
                 <span className="custom-fonts-panel__note">
                   {variantName(f)} — removed, takes effect on reload
                 </span>
-              ) : overwrittenKeys.has(f.key) ? (
-                <span className="custom-fonts-panel__note">
-                  {variantName(f)} — updated, takes effect on reload
-                </span>
               ) : (
                 <>
                   <span>{variantName(f)}</span>
@@ -86,11 +72,8 @@ export function CustomFontsPanel() {
         <CustomFontForm
           error={error}
           onError={setError}
-          onAdded={(key) => void handleAdded(key)}
-          onCancel={() => {
-            setAddOpen(false);
-            setError(null);
-          }}
+          onAdded={(family, key) => void handleAdded(family, key)}
+          onClose={() => setAddOpen(false)}
         />
       ) : (
         <Button size="sm" fullWidth onClick={() => setAddOpen(true)}>

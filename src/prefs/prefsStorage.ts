@@ -35,8 +35,9 @@ function dropOldKey(key: string) {
 }
 
 /**
- * `localStorage`, answering for settings saved before the store too. They are
- * read in place, not moved first, so storage with no room left can't lose one.
+ * `localStorage`, answering for settings saved before the store too. Each is
+ * read where it is, so storage with no room left can't lose one, and the store
+ * writes it back under its own key when it can.
  */
 export const prefsStorage: SyncStorageAdapter = {
   ...localStorageAdapter,

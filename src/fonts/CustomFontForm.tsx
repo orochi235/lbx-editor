@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PropertyField, PropertyList } from '@weasel-js/ui/components/Properties';
 import {
@@ -20,14 +20,21 @@ interface PendingUpload {
 /** Adds one font from a baked atlas pair: pick the files, correct what the
  *  metrics say about them, and store them. The panel holds the error, because
  *  a save can fail after Cancel has closed the form. */
-export function CustomFontForm({ error, onError, onAdded, onCancel }: {
+export function CustomFontForm({ error, onError, onAdded, onClose }: {
   error: string | null;
   onError: (message: string | null) => void;
-  onAdded: (key: string) => void;
-  onCancel: () => void;
+  onAdded: (family: string, key: string) => void;
+  onClose: () => void;
 }) {
   const [pending, setPending] = useState<PendingUpload | null>(null);
   const [busy, setBusy] = useState(false);
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   async function handleFilesPicked(fileList: FileList | null) {
     onError(null);
@@ -78,7 +85,9 @@ export function CustomFontForm({ error, onError, onAdded, onCancel }: {
         metricsJson,
         atlasBlob: pending.pngFile,
       });
-      onAdded(customFontKey(family, pending.weight, style));
+      onAdded(family, customFontKey(family, pending.weight, style));
+      // A save that outlives Cancel must not close the form opened since.
+      if (open.current) onClose();
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to add font');
       setBusy(false);
@@ -112,7 +121,10 @@ export function CustomFontForm({ error, onError, onAdded, onCancel }: {
             Add
           </Button>
         )}
-        <Button size="sm" onClick={onCancel}>
+        <Button size="sm" onClick={() => {
+          onError(null);
+          onClose();
+        }}>
           Cancel
         </Button>
       </div>

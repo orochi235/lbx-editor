@@ -140,13 +140,20 @@ export function validateFilePair<T extends { name: string }>(
 }
 
 /** Registers one stored record with weasel via blob: object URLs (registerFont
- *  fetches URLs; blob: URLs are fetchable). Revokes the URLs afterward. */
+ *  fetches URLs; blob: URLs are fetchable). Revokes the URLs afterward. Each
+ *  upload's URLs are new, so a font added again has to say it replaces. */
 async function registerRecord(record: CustomFontRecord): Promise<void> {
   const metricsBlob = new Blob([record.metricsJson], { type: 'application/json' });
   const metricsUrl = URL.createObjectURL(metricsBlob);
   const atlasUrl = URL.createObjectURL(record.atlasBlob);
   try {
-    await registerFont(record.family, { weight: record.weight, style: record.style }, metricsUrl, atlasUrl);
+    await registerFont(
+      record.family,
+      { weight: record.weight, style: record.style },
+      metricsUrl,
+      atlasUrl,
+      { replace: true },
+    );
   } finally {
     URL.revokeObjectURL(metricsUrl);
     URL.revokeObjectURL(atlasUrl);
