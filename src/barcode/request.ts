@@ -3,7 +3,7 @@
  * the exporter and the print preflight all encode the same node and must agree
  * on the result, so they share this rather than each assembling their own.
  */
-import type { LabelBarcodeData } from '../label';
+import type { LabelBarcodeData } from '@/document/label';
 import type { EncodeRequest } from './encode';
 
 export function barcodeRequest(data: LabelBarcodeData): EncodeRequest {

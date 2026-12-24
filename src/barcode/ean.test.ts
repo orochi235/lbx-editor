@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { encodeEan, eanCheckDigit } from './ean';
-import { bitstring, oracle } from './testOracle';
+import { bitstring, oracle } from './test/testOracle';
 
 describe('eanCheckDigit', () => {
   it('computes the published check digit', () => {

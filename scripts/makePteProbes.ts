@@ -28,10 +28,10 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { buildLbx } from 'bil-lbx';
-import { sceneToLbxConfig } from '../src/lbxExport';
-import { importLbx } from '../src/lbxImport';
+import { sceneToLbxConfig } from '../src/lbx/lbxExport';
+import { importLbx } from '../src/lbx/lbxImport';
 import { encodeBarcode, barcodeRequest } from '../src/barcode';
-import type { LabelBarcodeData, LabelNodeData, LabelPose, TapeSize } from '../src/label';
+import type { LabelBarcodeData, LabelNodeData, LabelPose, TapeSize } from '../src/document/label';
 
 interface Node {
   id: string;

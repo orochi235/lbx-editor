@@ -3,7 +3,7 @@
 lbx-editor renders text with weasel's MSDF atlases. Only three families ship
 in the repo (Inter, Barlow Condensed, JetBrains Mono; 400 + 700). Any other
 .lbx font name — e.g. an imported label that says "Helvetica Neue Condensed
-Bold" — gets mapped through `substituteFontFamily` (`src/fonts.ts`) to the
+Bold" — gets mapped through `substituteFontFamily` (`src/fonts/fonts.ts`) to the
 closest bundled family instead of rendering in its real font.
 
 If you have the actual font file on your machine (e.g. Helvetica Neue
@@ -99,7 +99,7 @@ resolution) and `--charset ascii|latin1` (default `latin1`).
 
 ## manifest.json
 
-`registerFonts()` (`src/fonts.ts`) loads `/fonts/local/manifest.json` — an
+`registerFonts()` (`src/fonts/fonts.ts`) loads `/fonts/local/manifest.json` — an
 array of entries, file names relative to `public/fonts/local/`:
 
 ```json

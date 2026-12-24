@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { encodeDataMatrix } from './datamatrix';
 import { encodeAscii } from './datamatrixEncode';
-import { decodeDataMatrix, readCodewords } from './datamatrixTestDecode';
-import { oracle2d } from './testOracle';
+import { decodeDataMatrix, readCodewords } from './test/datamatrixTestDecode';
+import { oracle2d } from './test/testOracle';
 
 const C40_LATCH = 230;
 const TEXT_LATCH = 239;

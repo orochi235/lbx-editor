@@ -23,7 +23,7 @@ Once a release carries it, bump the pins and check the console is quiet.
 
 ## A failed autosave is invisible
 
-`src/useAutosave.ts:useAutosave` skips a save that throws (storage full from large embedded images,
+`src/document/useAutosave.ts:useAutosave` skips a save that throws (storage full from large embedded images,
 or storage disabled) without telling anyone, and when a snapshot fails to restore it is set aside
 under `lbx-editor.doc.unreadable` with no way to get it back from the UI. The editor needs a
 persistent "not saved" state, with export and retry, and a way to recover or download a set-aside
@@ -32,7 +32,7 @@ automated review)
 
 ## A print reads the document after it has awaited the printer
 
-`src/usePrintJob.ts:usePrintJob` runs the barcode preflight on click, then awaits
+`src/print/usePrintJob.ts:usePrintJob` runs the barcode preflight on click, then awaits
 `printer.queryMedia()` and `registerFonts()` before `renderForPrint` reads the scene, tape, length,
 and cut marks again. An edit made during those awaits prints something other than what was
 checked and clicked. Freezing a job descriptor at click (document revision, media geometry, cut

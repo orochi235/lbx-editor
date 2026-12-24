@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { encodeCode128 } from './code128';
-import { bitstring, oracle } from './testOracle';
+import { bitstring, oracle } from './test/testOracle';
 
 describe('encodeCode128', () => {
   it('matches the reference encoder', () => {
