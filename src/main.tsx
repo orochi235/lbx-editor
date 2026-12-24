@@ -10,7 +10,10 @@ import '@weasel-js/ui/style.css';
 import '@weasel-js/labkit/styles.css';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { App } from '@/app/App';
+import { carryOldPrefs } from '@/prefs/carryOldPrefs';
 import { iconTables } from './icons';
+
+carryOldPrefs();
 
 const container = document.getElementById('root')!;
 createRoot(container).render(

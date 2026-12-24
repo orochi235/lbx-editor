@@ -1,5 +1,8 @@
 import type { PrinterStatus, TapeColor, TextColor } from 'obwat';
+import { usePref } from '@weasel-js/prefs/react';
 import { PropertyField, PropertyList, PropertyNote, type PropertyOption } from '@weasel-js/ui/components/Properties';
+import { PrefField } from '@/prefs/PrefField';
+import type { EditorPrefs } from '@/prefs/useEditorPrefs';
 import {
   TAPE_COLOR_OPTIONS,
   TEXT_COLOR_OPTIONS,
@@ -11,8 +14,7 @@ import './debugPanel.css';
 const LIVE = 'live';
 
 interface DebugPanelProps {
-  cassetteColorsEnabled: boolean;
-  onCassetteColorsEnabledChange: (on: boolean) => void;
+  prefs: EditorPrefs;
   /** null → follow the live cassette */
   tapeColorOverride: TapeColor | null;
   onTapeColorOverrideChange: (color: TapeColor | null) => void;
@@ -42,20 +44,16 @@ const TEXT_OPTIONS = colorOptions(TEXT_COLOR_OPTIONS, textColorCss);
  *  tape/ink colors the canvas preview uses. */
 export function DebugPanel(props: DebugPanelProps) {
   const { liveStatus } = props;
+  const [cassetteColors] = usePref(props.prefs, 'canvas.cassetteColors');
   return (
     <PropertyList>
-      <PropertyField
-        kind="boolean"
-        label="Cassette colors on canvas"
-        value={props.cassetteColorsEnabled}
-        onChange={props.onCassetteColorsEnabledChange}
-      />
+      <PrefField prefs={props.prefs} path="canvas.cassetteColors" />
       <PropertyField
         kind="enum"
         label="Tape color"
         value={props.tapeColorOverride ?? LIVE}
         options={TAPE_OPTIONS}
-        disabled={!props.cassetteColorsEnabled}
+        disabled={!cassetteColors}
         onChange={(v) => props.onTapeColorOverrideChange(v === LIVE ? null : (v as TapeColor))}
       />
       <PropertyField
@@ -63,7 +61,7 @@ export function DebugPanel(props: DebugPanelProps) {
         label="Text color"
         value={props.textColorOverride ?? LIVE}
         options={TEXT_OPTIONS}
-        disabled={!props.cassetteColorsEnabled}
+        disabled={!cassetteColors}
         onChange={(v) => props.onTextColorOverrideChange(v === LIVE ? null : (v as TextColor))}
       />
       <PropertyNote>

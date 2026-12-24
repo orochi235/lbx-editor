@@ -246,9 +246,11 @@ Key weasel APIs used:
 - Printer panel: status chip (same component as the toolbar's), Auto cut,
   Print preview, Printable margins, and the Dithering selector; future
   printer controls land there.
-- Preferences modal (toolbar gear → kit `PrefsDialog`, schema in
-  `src/prefs/prefs.ts`): a second live view over the same persisted settings the
-  panels edit (Auto cut, Print preview, Dithering, Cassette colors).
+- Settings live in one `@weasel-js/prefs` store over the schema in
+  `src/prefs/prefs.ts`, which holds each one's name, help, default, and
+  choices. The Preferences modal (toolbar gear → kit `PrefsDialog`) draws the
+  whole schema; a panel shows one setting with `PrefField` and its path.
+  `carryOldPrefs` moves values saved under the keys used before the store.
 - Print preview: runs the real print pipeline (renderLabelToRgba →
   ditherToMask) on each committed scene change and draws the ink dots over
   the printable band (ink color, transparent elsewhere) while suppressing

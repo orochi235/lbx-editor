@@ -16,6 +16,7 @@ import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { PrefsDialog } from '@weasel-js/ui/components/Prefs';
 import { ToastRegion } from '@weasel-js/ui/components/Toast';
 import { LabShell } from '@weasel-js/labkit';
+import { usePrefGroup, usePrefsState } from '@weasel-js/prefs/react';
 import type { LabelNodeData, LabelLayer, LabelPose } from '@/document/label';
 import { PALETTE_GROUP_ORDER } from '@/tools/toolGroups';
 import { PREFS_SCHEMA } from '@/prefs/prefs';
@@ -71,15 +72,14 @@ export function App() {
   useAutosave(scene, sceneVersion, config);
 
   const prefs = useEditorPrefs();
-  const {
-    autoCut, cassetteColorsEnabled, documentWarnings, marginGuides,
-    preflightChecks, printPreview, ditherAlgorithm,
-  } = prefs;
+  const { values: prefValues, set: setPref } = usePrefsState(prefs);
+  const [{ autoCut, dithering, preflightChecks, printPreview }] = usePrefGroup(prefs, 'printing');
+  const [{ cassetteColors, documentWarnings, marginGuides }] = usePrefGroup(prefs, 'canvas');
   const [prefsOpen, setPrefsOpen] = useState(false);
 
   const { printerRef, printerLastSeen, printerReachable, handlePrinterRefresh } = usePrinterSession();
   const liveStatus = printerReachable ? (printerLastSeen?.status ?? null) : null;
-  const cassette = useCassetteColors(cassetteColorsEnabled, liveStatus);
+  const cassette = useCassetteColors(cassetteColors, liveStatus);
   const { tapeCss, tapeClear, inkCss } = cassette;
 
   const checks = useDocumentChecks({
@@ -88,11 +88,12 @@ export function App() {
   });
 
   const previewBitmap = usePrintPreview({
-    enabled: printPreview, scene, sceneVersion, tapeSize, labelLength, paperHeight, inkCss, ditherAlgorithm,
+    enabled: printPreview, scene, sceneVersion, tapeSize, labelLength, paperHeight, inkCss,
+    ditherAlgorithm: dithering,
   });
 
   const { printing, handlePrint } = usePrintJob({
-    printerRef, scene, tapeSize, labelLength, paperHeight, autoCut, ditherAlgorithm, cutMarks,
+    printerRef, scene, tapeSize, labelLength, paperHeight, autoCut, ditherAlgorithm: dithering, cutMarks,
     preflightChecks,
     // Re-raise every dismissed callout: the job is being refused over a
     // problem the user may have waved away, so put it back on the object.
@@ -167,8 +168,8 @@ export function App() {
               open={prefsOpen}
               onOpenChange={setPrefsOpen}
               schema={PREFS_SCHEMA}
-              values={prefs.prefValues}
-              onChange={prefs.handlePrefChange}
+              values={prefValues}
+              onChange={setPref}
             />
             {/* Results of things the user just did — a print that failed, a
                 file that wouldn't parse. Document problems get an anchored
@@ -235,18 +236,10 @@ export function App() {
                   reachable: printerReachable,
                   printing,
                   onRefresh: handlePrinterRefresh,
-                  autoCut,
-                  onAutoCutChange: prefs.handleAutoCutChange,
-                  printPreview,
-                  onPrintPreviewChange: prefs.handlePrintPreviewChange,
-                  marginGuides,
-                  onMarginGuidesChange: prefs.handleMarginGuidesChange,
-                  ditherAlgorithm,
-                  onDitherAlgorithmChange: prefs.handleDitherAlgorithmChange,
+                  prefs,
                 }}
                 debug={{
-                  cassetteColorsEnabled,
-                  onCassetteColorsEnabledChange: prefs.handleCassetteColorsChange,
+                  prefs,
                   tapeColorOverride: cassette.tapeColorOverride,
                   onTapeColorOverrideChange: cassette.setTapeColorOverride,
                   textColorOverride: cassette.textColorOverride,
