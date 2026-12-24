@@ -170,6 +170,23 @@ describe('registerFonts', () => {
     expect(registeredFamilies()).not.toContain('BadLocal');
   });
 
+  it('asks for every font under the address the app is served from', async () => {
+    vi.stubEnv('BASE_URL', '/lbx-editor/');
+    const fetched = vi.fn(async (_: string) => ({
+      ok: true, json: async () => [{ family: 'L', weight: 400, metrics: 'l.json', atlas: 'l.png' }],
+    }));
+    vi.stubGlobal('fetch', fetched);
+    mockRegisterFont.mockResolvedValue(undefined);
+    await registerFonts();
+    vi.unstubAllEnvs();
+    const urls = [
+      ...fetched.mock.calls.map(([url]) => url),
+      ...mockRegisterFont.mock.calls.flatMap(([, , metrics, atlas]) => [metrics, atlas]),
+    ];
+    expect(urls).toContain('/lbx-editor/fonts/local/l.png');
+    expect(urls.filter((url) => !url.startsWith('/lbx-editor/fonts/'))).toEqual([]);
+  });
+
   it('still resolves even if a bundled font registration fails', async () => {
     vi.stubGlobal(
       'fetch',

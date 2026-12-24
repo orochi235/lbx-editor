@@ -165,6 +165,9 @@ interface LocalFontEntry {
   atlas: string;
 }
 
+/** Under the address the app is served from, which on GitHub Pages isn't `/`. */
+const fontUrl = (file: string) => `${import.meta.env.BASE_URL}fonts/${file}`;
+
 let fontsPromise: Promise<void> | null = null;
 
 /**
@@ -184,7 +187,7 @@ export function registerFonts(): Promise<void> {
   fontsPromise ??= (async () => {
     const bundled = BUNDLED.map(async (f) => {
       try {
-        await registerFont(f.family, { weight: f.weight }, `/fonts/${f.file}.json`, `/fonts/${f.file}.png`);
+        await registerFont(f.family, { weight: f.weight }, fontUrl(`${f.file}.json`), fontUrl(`${f.file}.png`));
       } catch (err) {
         console.warn('lbx-editor: failed to register bundled font', f.family, err);
       }
@@ -192,7 +195,7 @@ export function registerFonts(): Promise<void> {
     const local = (async () => {
       let entries: LocalFontEntry[];
       try {
-        const res = await fetch('/fonts/local/manifest.json');
+        const res = await fetch(fontUrl('local/manifest.json'));
         if (!res.ok) return;
         entries = await res.json();
       } catch {
@@ -204,8 +207,8 @@ export function registerFonts(): Promise<void> {
             await registerFont(
               e.family,
               { weight: e.weight, style: e.style },
-              `/fonts/local/${e.metrics}`,
-              `/fonts/local/${e.atlas}`,
+              fontUrl(`local/${e.metrics}`),
+              fontUrl(`local/${e.atlas}`),
             );
             markFamilyRegistered(e.family);
           } catch (err) {
