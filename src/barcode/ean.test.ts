@@ -50,7 +50,8 @@ describe('encodeEan', () => {
   });
 
   it('rejects non-digits and wrong lengths', () => {
-    expect(encodeEan('59012341234A', 'EAN13', { zeroFill: false })).toMatchObject({ ok: false });
+    expect(encodeEan('59012341234A', 'EAN13', { zeroFill: false }))
+      .toMatchObject({ ok: false, detail: 'EAN-13 takes digits only' });
     expect(encodeEan('123', 'EAN13', { zeroFill: false })).toMatchObject({ ok: false });
   });
 
