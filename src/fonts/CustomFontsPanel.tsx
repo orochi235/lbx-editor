@@ -28,15 +28,11 @@ export function CustomFontsPanel() {
     setError(null);
     // Only a genuine re-registration (the key was already live, not one
     // the user just removed) leaves stale glyphs until reload.
-    if (removedKeys.has(key)) {
-      setRemovedKeys((prev) => {
-        const next = new Set(prev);
-        next.delete(key);
-        return next;
-      });
-    } else if (fonts.some((f) => f.key === key)) {
+    if (!removedKeys.has(key) && fonts.some((f) => f.key === key)) {
       setOverwrittenKeys((prev) => new Set(prev).add(key));
     }
+    // It may have been removed since Add was pressed, which this render can't see.
+    setRemovedKeys((prev) => new Set([...prev].filter((removed) => removed !== key)));
     try {
       setFonts(await listCustomFonts());
     } catch (err) {
