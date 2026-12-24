@@ -18,6 +18,13 @@ interface Source {
   names: Set<string>;
 }
 
+/** What an import's path parses as. */
+interface PathNode {
+  type?: string;
+  value?: unknown;
+  quasis?: { value: { raw: string } }[];
+}
+
 function sourceOf(file: string, code: string): Source {
   const { program, errors } = parseSync(file, code);
   if (errors.length > 0) throw new Error(`${file}: ${errors[0]!.message}`);
@@ -25,9 +32,10 @@ function sourceOf(file: string, code: string): Source {
   const visit = (value: unknown) => {
     if (Array.isArray(value)) return value.forEach(visit);
     if (typeof value !== 'object' || value === null) return;
-    const node = value as { type?: string; name?: unknown; source?: { type?: string; value?: unknown } | null };
+    const node = value as { type?: string; name?: unknown; source?: PathNode | null };
     if (node.type === 'Identifier') source.names.add(String(node.name));
     if (node.source?.type === 'Literal') source.imports.push(String(node.source.value));
+    if (node.source?.type === 'TemplateLiteral') source.imports.push(node.source.quasis![0]!.value.raw);
     Object.values(node).forEach(visit);
   };
   visit(program);
@@ -35,11 +43,11 @@ function sourceOf(file: string, code: string): Source {
 }
 
 const sources = (readdirSync(SRC, { recursive: true }) as string[])
-  .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$|\.d\.ts$|^barcode\/test\//.test(file))
+  .filter((file) => /\.[cm]?tsx?$/.test(file) && !/\.test\.tsx?$|\.d\.ts$|(^|\/)test\//.test(file))
   .map((file) => sourceOf(file, readFileSync(join(SRC, file), 'utf8')));
 
 /** The directory of `src/` a path is in, or the file itself at the top. */
-const areaOf = (path: string) => path.split('/')[0]!.replace(/\.tsx?$/, '');
+const areaOf = (path: string) => path.split('/')[0]!.replace(/\.[cm]?tsx?$/, '');
 
 /** Where in `src/` an import leads, or null for a package. */
 function targetOf(file: string, path: string): string | null {
@@ -99,10 +107,12 @@ describe('src/ directories', () => {
     'export { App } from "@/app/App";',
     "export * from\n  '@/app/App';",
     "const load = () => import('@/app/App');",
+    'const load = () => import(`@/app/App`);',
     "type A = typeof import('@/app/App');",
   ])('see the loop in %j', (code) => {
+    const app = sourceOf('app/App.tsx', "import '@/document/label';");
     const planted = sourceOf('document/planted.ts', code);
-    expect(loopIn(importsByArea([...sources, planted]))).toEqual(expect.arrayContaining(['document', 'app']));
+    expect(loopIn(importsByArea([app, planted]))).toEqual(['app', 'document', 'app']);
   });
 });
 
