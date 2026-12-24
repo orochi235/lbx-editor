@@ -5,28 +5,57 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSync } from 'vite';
 import { describe, it, expect } from 'vitest';
 
 const SRC = fileURLToPath(new URL('.', import.meta.url));
 
+interface Source {
+  file: string;
+  /** Every module it names: imported, re-exported, loaded late, or read for a type. */
+  imports: string[];
+  /** Every identifier in its code, so a comment or a string never counts. */
+  names: Set<string>;
+}
+
+function sourceOf(file: string, code: string): Source {
+  const { program, errors } = parseSync(file, code);
+  if (errors.length > 0) throw new Error(`${file}: ${errors[0]!.message}`);
+  const source: Source = { file, imports: [], names: new Set() };
+  const visit = (value: unknown) => {
+    if (Array.isArray(value)) return value.forEach(visit);
+    if (typeof value !== 'object' || value === null) return;
+    const node = value as { type?: string; name?: unknown; source?: { type?: string; value?: unknown } | null };
+    if (node.type === 'Identifier') source.names.add(String(node.name));
+    if (node.source?.type === 'Literal') source.imports.push(String(node.source.value));
+    Object.values(node).forEach(visit);
+  };
+  visit(program);
+  return source;
+}
+
 const sources = (readdirSync(SRC, { recursive: true }) as string[])
-  .filter((file) => /\.tsx?$/.test(file) && !/\.test\.ts$|\.d\.ts$|^barcode\/test\//.test(file))
-  .map((file) => ({ file, code: readFileSync(join(SRC, file), 'utf8') }));
+  .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$|\.d\.ts$|^barcode\/test\//.test(file))
+  .map((file) => sourceOf(file, readFileSync(join(SRC, file), 'utf8')));
 
 /** The directory of `src/` a path is in, or the file itself at the top. */
 const areaOf = (path: string) => path.split('/')[0]!.replace(/\.tsx?$/, '');
 
-function importsByArea(): Map<string, Set<string>> {
+/** Where in `src/` an import leads, or null for a package. */
+function targetOf(file: string, path: string): string | null {
+  if (path.startsWith('@/')) return path.slice(2);
+  return path.startsWith('.') ? relative(SRC, join(SRC, dirname(file), path)) : null;
+}
+
+function importsByArea(all: Source[]): Map<string, Set<string>> {
   const graph = new Map<string, Set<string>>();
-  for (const { file, code } of sources) {
+  for (const { file, imports } of all) {
     const from = areaOf(file);
     const to = graph.get(from) ?? new Set<string>();
     graph.set(from, to);
-    for (const [, path] of code.matchAll(/(?:from|import) '((?:@\/|\.{1,2}\/)[^']+)'/g)) {
-      const target = path!.startsWith('@/')
-        ? path!.slice(2)
-        : relative(SRC, join(SRC, dirname(file), path!));
-      if (areaOf(target) !== from) to.add(areaOf(target));
+    for (const path of imports) {
+      const target = targetOf(file, path);
+      if (target !== null && areaOf(target) !== from) to.add(areaOf(target));
     }
   }
   return graph;
@@ -54,27 +83,59 @@ function loopIn(graph: Map<string, Set<string>>): string[] | null {
 
 describe('src/ directories', () => {
   it('import each other one way', () => {
-    expect(loopIn(importsByArea())).toBeNull();
+    expect(loopIn(importsByArea(sources))).toBeNull();
+  });
+
+  it('reach each other through @/', () => {
+    const outside = sources.flatMap(({ file, imports }) => imports
+      .filter((path) => path.startsWith('..') && areaOf(targetOf(file, path)!) !== areaOf(file))
+      .map((path) => `${file} imports ${path}`));
+    expect(outside).toEqual([]);
+  });
+
+  it.each([
+    "import { App } from '@/app/App';",
+    "import type { App } from '../app/App';",
+    'export { App } from "@/app/App";',
+    "export * from\n  '@/app/App';",
+    "const load = () => import('@/app/App');",
+    "type A = typeof import('@/app/App');",
+  ])('see the loop in %j', (code) => {
+    const planted = sourceOf('document/planted.ts', code);
+    expect(loopIn(importsByArea([...sources, planted]))).toEqual(expect.arrayContaining(['document', 'app']));
   });
 });
 
-/** A call only its home makes, and what everything else calls instead. */
-const ONE_ANSWER: { call: RegExp; home: string[]; instead: string }[] = [
+/** A name only its homes use, and what everything else calls instead. */
+const ONE_ANSWER: { name: string; home: string[]; instead: string }[] = [
   {
-    call: /\blocalStorage\.|=> localStorage\b/,
+    name: 'localStorage',
     home: ['document/useAutosave.ts'],
     instead: 'useEditorPrefs for a setting, or readLocal and writeLocal from @weasel-js/storage',
   },
-  { call: /\batob\(/, home: ['images/imageUtils.ts'], instead: 'base64ToBytes' },
-  { call: /\bgetImageDimensions\(/, home: ['images/imageUtils.ts', 'images/readImageFile.ts'], instead: 'readImageFile' },
-  { call: /\bPrinters\./, home: ['printhead/tapeMedia.ts'], instead: 'mediaFor or PRINT_DPI' },
-  { call: /\bencodeBarcode\(/, home: ['barcode/encode.ts', 'document/barcodeSymbol.ts'], instead: 'barcodeSymbolOf' },
-  { call: /\bmoduleFitness\(/, home: ['barcode/scannability.ts', 'checks/barcodePrintability.ts'], instead: 'barcodePrintabilityAt' },
+  { name: 'atob', home: ['images/imageUtils.ts'], instead: 'base64ToBytes' },
+  { name: 'getImageDimensions', home: ['images/imageUtils.ts', 'images/readImageFile.ts'], instead: 'readImageFile' },
+  { name: 'Printers', home: ['printhead/tapeMedia.ts'], instead: 'mediaFor or PRINT_DPI' },
+  {
+    name: 'encodeBarcode',
+    home: ['barcode/encode.ts', 'barcode/index.ts', 'document/barcodeSymbol.ts'],
+    instead: 'barcodeSymbolOf',
+  },
+  {
+    name: 'moduleFitness',
+    home: ['barcode/index.ts', 'barcode/scannability.ts', 'checks/barcodePrintability.ts'],
+    instead: 'barcodePrintabilityAt',
+  },
 ];
 
 describe('questions with one answer', () => {
-  it.each(ONE_ANSWER)('$call is only in $home; elsewhere use $instead', ({ call, home }) => {
-    const found = sources.filter(({ code }) => call.test(code)).map(({ file }) => file);
+  it.each(ONE_ANSWER)('$name is only in $home; elsewhere use $instead', ({ name, home }) => {
+    const found = sources.filter(({ names }) => names.has(name)).map(({ file }) => file);
     expect(found.sort()).toEqual([...home].sort());
+  });
+
+  it('counts code, not comments or strings', () => {
+    const { names } = sourceOf('a.ts', '/** Kept in localStorage. */ const s = "atob"; import { Printers as P } from "obwat";');
+    expect([...names].sort()).toEqual(['P', 'Printers', 's']);
   });
 });

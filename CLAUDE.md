@@ -34,7 +34,7 @@ Standalone Vite + React app consuming:
   - **`drawOne`'s 4th argument is the kit's `NodePaintCtx`**, so the
     renderer-picked barcode colors can't ride there: `drawLabelNode(node,
     pose, colors)` takes them directly, and the print path uses
-    `drawPrintNode`, which supplies the defaults.
+    `printDrawOne`, which supplies the defaults.
   - **Text sits about one printer dot off where 0.7 put it**, from the kit's
     reworked glyph metrics. Measured on three P-touch fixtures: every glyph
     edge moved by a dot while images, rectangles and borders stayed
@@ -364,9 +364,7 @@ Key weasel APIs used:
   turns into no dots), so a call site that omits the argument prints
   correctly. `remapNodeInk` is the other path and handles only colors the
   *document* carries — text color, rect fill — which is why barcodes aren't
-  in it. `src/canvas/drawLabelNode.ts` lives outside App.tsx because a test can't
-  import the app: it pulls in obwat, whose dist uses extensionless imports
-  vitest won't resolve.
+  in it.
 - Auto-length (toolbar "Auto") fits the label to its content: length =
   rightmost object edge + 5.6pt (`src/document/autoLength.ts`), refitted on every
   committed scene change. Content is never reflowed, only the tail moves.

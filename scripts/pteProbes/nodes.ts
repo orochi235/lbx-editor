@@ -12,7 +12,6 @@ export const TAPE: TapeSize = '24mm';
 export const TAPE_PT = 68;
 /** The centered printable band on a 24mm tape — 128 dots at 180dpi. */
 export const BAND_PT = 51.2;
-export const BAND_TOP = (TAPE_PT - BAND_PT) / 2;
 export const BAND_MID = TAPE_PT / 2;
 
 let seq = 0;
@@ -79,10 +78,8 @@ export const RULER_GAP_PT = 5;
  * question these probes ask but is the only way the ruler survives to be read.
  * An opaque background covers the symbol and its quiet zone, which for a QR is
  * 4 modules and reaches past this gap; whichever of the two a renderer draws
- * second then hides the other, and the two renderers disagree about which that
- * is. P-touch follows document order, where the ruler is written last, while
- * bil-lbx's parser returns objects grouped by type and lands the rects
- * underneath. With no fill there is nothing to hide behind.
+ * second then hides the other. With no fill there is nothing to hide behind,
+ * whatever order a renderer draws in.
  */
 export const ruler = (pose: LabelPose): Node => ({
   id: id(),

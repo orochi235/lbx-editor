@@ -3,7 +3,7 @@ import { place1d } from '../place';
 import type { Probe } from '../probe';
 
 /**
- * The one thing lbxExport.ts admits it is guessing about. Both barcodes sit
+ * The one thing barcodeToLbx.ts admits it is guessing about. Both barcodes sit
  * on solid ink: if the brush means anything, one survives and one is
  * swallowed.
  */
@@ -34,7 +34,7 @@ export function barcodeBrush(): Probe {
     expect: [
       'left "BRUSH-ON" exports brush style="SOLID" color="#FFFFFF"',
       'right "BRUSHOFF" exports brush style="NULL"',
-      'note: this does round-trip through our own import — a file stamped generator="bil-lbx" has its brush trusted, so the right barcode reopens here transparent. (The comment in lbxExport.ts claiming import always yields opaque is stale.) The open question is only what P-touch does.',
+      'note: this does round-trip through our own import — a file stamped generator="bil-lbx" has its brush trusted, so the right barcode reopens here transparent. The open question is only what P-touch does.',
     ],
     nodes,
     length: bandEnd + 8,

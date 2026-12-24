@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { BarcodeProtocol } from 'bil-lbx';
-import { encodeBarcode, parseRatio } from './encode';
+import { encodeBarcode, parseRatio, type EncodeRequest } from './encode';
 import { DRAWN_PROTOCOLS, symbologyOf } from './symbologies';
 
 /** Every protocol .lbx can carry. */
@@ -24,6 +24,25 @@ describe('the symbology table', () => {
     if (!result.ok) throw new Error(result.detail);
     expect(symbologyOf(protocol).kind).toBe(result.kind);
   });
+
+  // The property panel offers an option only where the table says the encoder
+  // reads it, so a wrong entry is a control that does nothing, or a missing one.
+  const PAYLOADS: Partial<Record<BarcodeProtocol, string>> = {
+    CODABAR: 'A1234B', EAN13: '400638133393', EAN8: '9638507', UPCA: '03600029145', UPCE: '0425261',
+  };
+  const OPTIONS: { option: 'barRatio' | 'checkDigit' | 'zeroFill'; on: Partial<EncodeRequest>; off: Partial<EncodeRequest>; data?: string }[] = [
+    { option: 'barRatio', on: { barRatio: '1:2' }, off: { barRatio: '1:3' } },
+    { option: 'checkDigit', on: { checkDigit: true }, off: { checkDigit: false } },
+    { option: 'zeroFill', on: { zeroFill: true }, off: { zeroFill: false }, data: '12' },
+  ];
+  it.each(DRAWN_PROTOCOLS.flatMap((protocol) => OPTIONS.map((o) => ({ protocol, ...o }))))(
+    'says whether $protocol reads $option',
+    ({ protocol, option, on, off, data = PAYLOADS[protocol] ?? '1234' }) => {
+      const same = JSON.stringify(encodeBarcode({ protocol, data, ...on }))
+        === JSON.stringify(encodeBarcode({ protocol, data, ...off }));
+      expect(symbologyOf(protocol)[option] ?? false).toBe(!same);
+    },
+  );
 
   it('calls a protocol no type knows by the name in the file, and draws none', () => {
     expect(symbologyOf('NEWCODE' as BarcodeProtocol)).toMatchObject({ label: 'NEWCODE', drawn: false });

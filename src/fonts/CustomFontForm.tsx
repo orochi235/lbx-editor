@@ -18,23 +18,25 @@ interface PendingUpload {
 }
 
 /** Adds one font from a baked atlas pair: pick the files, correct what the
- *  metrics say about them, and store them. */
-export function CustomFontForm({ onAdded, onCancel }: {
+ *  metrics say about them, and store them. The panel holds the error, because
+ *  a save can fail after Cancel has closed the form. */
+export function CustomFontForm({ error, onError, onAdded, onCancel }: {
+  error: string | null;
+  onError: (message: string | null) => void;
   onAdded: (key: string) => void;
   onCancel: () => void;
 }) {
   const [pending, setPending] = useState<PendingUpload | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function handleFilesPicked(fileList: FileList | null) {
-    setError(null);
+    onError(null);
     setPending(null);
     if (!fileList) return;
     const files = Array.from(fileList);
     const check = validateFilePair(files);
     if (!check.ok) {
-      setError(check.error);
+      onError(check.error);
       return;
     }
     const { jsonFile, pngFile } = check.pair;
@@ -43,12 +45,12 @@ export function CustomFontForm({ onAdded, onCancel }: {
     try {
       text = await jsonFile.text();
     } catch {
-      setError('Could not read the metrics file');
+      onError('Could not read the metrics file');
       return;
     }
     const metricsCheck = validateMetricsJson(text);
     if (!metricsCheck.ok) {
-      setError(metricsCheck.error);
+      onError(metricsCheck.error);
       return;
     }
     const meta = inferFontMeta(metricsCheck.parsed, jsonFile.name);
@@ -64,7 +66,7 @@ export function CustomFontForm({ onAdded, onCancel }: {
   async function handleConfirmAdd() {
     if (!pending) return;
     setBusy(true);
-    setError(null);
+    onError(null);
     try {
       const family = pending.family.trim();
       const style = pending.italic ? 'italic' : 'normal';
@@ -78,7 +80,7 @@ export function CustomFontForm({ onAdded, onCancel }: {
       });
       onAdded(customFontKey(family, pending.weight, style));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add font');
+      onError(err instanceof Error ? err.message : 'Failed to add font');
       setBusy(false);
     }
   }
