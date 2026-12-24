@@ -38,7 +38,7 @@
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.3.0",
     "bwip-js": "^4.11.2",
-    "jsdom": "^30.0.0",
+    "jsdom": "^31.3.0",
     "typescript": "^5.8.3",
     "vite": "^8.4.4",
     "vitest": "^4.1.12"
