@@ -52,6 +52,3 @@ export const PREFS_SCHEMA = pref.group('Preferences', {
     }),
   }),
 });
-
-/** Prepended to a setting's path to make its `localStorage` key. */
-export const PREFS_PREFIX = 'lbx-editor.prefs.';

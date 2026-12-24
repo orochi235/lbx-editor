@@ -249,7 +249,7 @@ Key weasel APIs used:
   `src/prefs/prefs.ts`, which holds each one's name, help, default, and
   choices. The Preferences modal (toolbar gear → kit `PrefsDialog`) draws the
   whole schema; a panel shows one setting with `PrefField` and its path.
-  `carryOldPrefs` moves values saved under the keys used before the store.
+  `prefsStorage` reads values saved under the keys used before the store.
 - Print preview: runs the real print pipeline (renderLabelToRgba →
   ditherToMask) on each committed scene change and draws the ink dots over
   the printable band (ink color, transparent elsewhere) while suppressing
