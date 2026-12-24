@@ -5,13 +5,14 @@ Web-based visual editor for Brother P-touch label files (.lbx).
 ## Architecture
 
 Standalone Vite + React app consuming:
-- `@weasel-js/core`, `/ui`, `/theme`, `/prefs`, `/labkit`, `/icons` (from npm, pinned at exactly
-  **1.11.0**, as are the exact-version peers `@weasel-js/font` and
-  `/animator` that core and ui require). Pinned rather than ranged because the
+- `@weasel-js/core`, `/ui`, `/theme`, `/prefs`, `/storage`, `/labkit`, `/icons`
+  (from npm, all pinned at the exact version in `package.json`, as are the
+  exact-version peers `@weasel-js/font` and `/animator` that core and ui
+  require). Pinned rather than ranged because the
   kit's peers are exact: a caret range lets one package drift ahead of the
   others it must match.
 
-  Things 1.x changed that this app depends on:
+  Things weasel 1.x changed that this app depends on:
   - **A bare `<SceneCanvas>` only renders.** Picking, moving, resizing, undo
     and the zoom keys come from `features` presets; this app names `view`,
     `pick`, `move`, `resize`, `edit` and `arrange` (z-order, shown as the
@@ -71,7 +72,7 @@ Standalone Vite + React app consuming:
   rectangle coming back on top of the text it was drawn beneath. `^0.3.0`
   would still resolve to 0.3.1 today, but the two parse the same file into
   different documents, so the range says which one this app means.
-- `obwat` (from npm, `^0.3.0`) — Brother P-touch printing: raster encoding,
+- `obwat` (from npm, `^0.3.1`) — Brother P-touch printing: raster encoding,
   WebUSB/Web Serial transports, and the `createBrotherPrinter` facade (device
   acquisition, keepalive, status events). Weasel renders pixels for print via
   `renderSceneToPixels` (`src/print/labelRender.ts` is just the unit math); obwat
@@ -129,9 +130,7 @@ flat one in points.
 weasel resolves as an ordinary dependency: its own `exports` map answers the
 barrel and the `@weasel-js/ui/components/*` subpaths, so nothing mirrors its
 source layout. Components come in through subpaths; `Icon` comes from the
-`@weasel-js/ui` barrel, as `LabShell`, `Toolbar` and `ZoomControl` come from
-`@weasel-js/labkit`'s. Both barrels type-check against this app's React types
-at 1.11.0.
+`@weasel-js/ui` barrel, and `LabShell` from `@weasel-js/labkit`'s.
 
 Icons are names, not components (since 1.11.0): `<Icon name={icon('ui:zoomIn')}/>`,
 and a tool's `presentation.icon` is the bare `icon(...)` ref. `src/icons.ts`
@@ -157,8 +156,8 @@ Key weasel APIs used:
 
 ## Current state
 
-- Print renders through weasel's headless `renderSceneToPixels` with the same `drawOne` as the screen — print is the screen's rendering at printer resolution (WYSIWYG by construction). Uniform dpi/72 scale on both axes; only the tape's centered printable band renders (`printableBandPt` in `src/printhead/printableBand.ts`), and the canvas dims content outside it. The print job and the print preview share one render, `renderForPrint` (`src/print/printRender.ts`).
-- `src/` has one directory per concern (`app`, `document`, `lbx`, `images`, `fonts`, `canvas`, `tools`, `printhead`, `print`, `printer`, `checks`, `inspector`, `prefs`, `barcode`), and an import from another one goes through `@/`. Those imports run one way: `barcode` and `document` at the bottom, `printhead` (what the tape's printable band and dot grid are) over them, and `app` on top. `src/app/App.tsx` is the composition root: each concern is a `use*` hook in its own directory (`useLabelConfig`, `useCanvasView`, `useCanvasLayers`, `usePrintJob`, `useLabelFiles`, …), wired together there.
+- Print renders through weasel's headless `renderSceneToPixels` with the screen's own `drawLabelNode` — print is the screen's rendering at printer resolution (WYSIWYG by construction), less the cassette's colors: `printDrawOne` draws the document's ink and black-on-white barcodes. Uniform dpi/72 scale on both axes; only the tape's centered printable band renders (`printableBandPt` in `src/printhead/printableBand.ts`), and the canvas dims content outside it. The print job and the print preview share one render, `renderForPrint` (`src/print/printRender.ts`).
+- `src/` has one directory per concern (`app`, `document`, `lbx`, `images`, `fonts`, `canvas`, `tools`, `printhead`, `print`, `printer`, `checks`, `inspector`, `prefs`, `barcode`), and an import from another one goes through `@/`. Those imports run one way, which `src/structure.test.ts` checks: `barcode` and `document` at the bottom, `printhead` (what the tape's printable band and dot grid are) over them, and `app` on top. `src/app/App.tsx` is the composition root: each concern is a `use*` hook in its own directory (`useLabelConfig`, `useCanvasView`, `useCanvasLayers`, `usePrintJob`, `useLabelFiles`, …), wired together there. That test also lists the questions that have one answer, and where: add to it when you merge two.
 - Text renders via weasel MSDF text (screen and print share the same
   `textCommand` in `drawLabelNode`, so WYSIWYG holds). Bundled atlases
   (Inter, Barlow Condensed, JetBrains Mono; 400+700, synthetic italic) in
@@ -172,8 +171,8 @@ Key weasel APIs used:
   the word gaps of every line that wrapped so it spans the box, and sets a
   paragraph's last line — and any line ending in `\n` or holding one
   word — left.
-- The page is labkit's `LabShell`: header is labkit's `Toolbar`
-  (`src/app/Toolbar.tsx`), footer is the kit `StatusBar` (`src/app/EditorStatusBar.tsx`:
+- The page is labkit's `LabShell`: header and footer are
+  ui `Bar`s (`src/app/Toolbar.tsx`, and `src/app/EditorStatusBar.tsx`:
   tool, selection count, pointer position in mm, printer, zoom), and the right
   column is a kit `Sidebar` (`src/inspector/Inspector.tsx`) of collapsible panels —
   Properties, Arrange, Layers, Printer, Debug (collapsed by default), Custom
@@ -289,7 +288,7 @@ Key weasel APIs used:
   deliberately not its former name `brother-lbx`: files we wrote before this
   existed carry that stamp and no brush, so trusting it would reopen their
   barcodes transparent. Needs bil-lbx ≥ 0.2.2, which is both when `generator`
-  became readable and when its value changed — hence the `^0.2.2` range.
+  became readable and when its value changed.
 - A barcode's pose means its *bars*, and the quiet zone lives outside it
   (`quietZonePt`). **Each encoder states its own**, per side, as a `QuietZone`
   in module units on the symbol it returns — the flat per-kind constants

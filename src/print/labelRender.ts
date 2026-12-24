@@ -19,7 +19,7 @@ interface LabelGeometry {
 interface RenderArgs extends LabelGeometry {
   scene: Scene<LabelNodeData, LabelLayer, LabelPose>
   /**
-   * Per-node draw callback — pass the same one the on-screen canvas uses
+   * Per-node draw callback — pass one over the painter the on-screen canvas uses
    * (`drawLabelNode`) so print is pixel-for-pixel the screen's rendering.
    */
   drawOne: SceneViewDrawOne<LabelNodeData, LabelLayer, LabelPose>

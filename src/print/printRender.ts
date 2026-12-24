@@ -19,7 +19,7 @@ interface PrintRenderArgs {
 /**
  * The label at printer resolution, and the regions dithering must leave
  * alone. Shared by the print job and the print preview, so the preview is the
- * print's rendering by construction: the same drawOne as the screen, through
+ * print's rendering by construction: the screen's own drawLabelNode, through
  * weasel's headless renderer.
  */
 export function renderForPrint({ scene, tapeSize, labelLengthPt, tapeWidthPt, gl }: PrintRenderArgs): {

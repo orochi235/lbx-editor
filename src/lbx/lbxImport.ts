@@ -33,8 +33,8 @@ interface ImportResult {
  * Nearest standard tape to the file's paper width. Deliberately unbounded:
  * P-touch and its clones write slightly different widths for the same cassette,
  * and a label that opens on the wrong tape is recoverable where a refused
- * import isn't. Widths come from TAPE_SIZES so this can't drift from the table
- * export and rendering use.
+ * import isn't. Widths come from TAPE_SIZES, which `tapeSize.test.ts` holds to
+ * the table export writes.
  */
 function detectTapeSize(widthPt: number): TapeSize {
   let best: TapeSize = DEFAULT_TAPE;

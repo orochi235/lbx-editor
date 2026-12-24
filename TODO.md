@@ -2,17 +2,6 @@
 
 Known problems, not yet fixed.
 
-## CLAUDE.md still describes the 1.11.0 app
-
-Found reading the app at fcec91b for weasel's guide, Chapter 56 (2026-12-13). CLAUDE.md says weasel is pinned at
-exactly 1.11.0 (lines ~9 and ~134); `package.json` pins 2.0.0. It calls the header labkit's `Toolbar` and the footer
-the kit `StatusBar` (~175); both are ui's `Bar`, and `ZoomControl` comes from `@weasel-js/ui/components/ZoomControl`.
-It says print uses "the same `drawOne` as the screen" (~160, and `printRender.ts`'s comment); print passes
-`printDrawOne`, the same `drawLabelNode` without the ink remap and with black-on-white barcodes. The barcode-background
-item says "hence the `^0.2.2` range" (~290); the range is `^0.3.1`. Also, `detectTapeSize`'s comment in `lbxImport.ts`
-says its widths can't drift from what export uses, but export reads bil-lbx's `TAPE` and import reads `TAPE_SIZES`,
-which only `tapeSize.test.ts` holds together. Closes when CLAUDE.md and those comments describe the code.
-
 ## The hand tool warns on every render (fix waiting on a weasel release)
 
 Weasel 1.11.0 logs `[SceneCanvas] tools prop overrides bundled "hand" tool` in development on every
@@ -39,3 +28,17 @@ checked and clicked. Freezing a job descriptor at click (document revision, medi
 marks, dither settings, and font resolution) would fix it, and would also give the code one place
 to separate preparing, sending, and the printer's uncertain reply. Inferred from the source; not
 reproduced against a printer. (filed 2026-11-15 from automated review)
+
+## Printing a label is written here and in weasel
+
+`@weasel-js/p-touch` renders a scene to printer dots, slices it at cut marks, asks for a device, and lists the tapes, as
+`src/print/labelRender.ts`, `src/document/cutMarks.ts`, `src/print/sendJob.ts`, and `src/document/label.ts` do here.
+`@weasel-js/dither` covers `src/print/ditherProtect.ts` and `src/print/printPreview.ts`. The algorithms match where read
+(2026-12-24), but their output hasn't been compared, and a wrong dot here only shows on tape. Closes when the app prints
+through the package, after a real label from each comes out the same.
+
+## 36mm tape is offered, and the printer stops at 24mm
+
+`TAPE_SIZES` in `src/document/label.ts` includes 36mm. obwat's PT-P710BT table ends at 24mm and answers a wider tape with
+its 128-dot band, so the label prints on the middle 18mm. Read, not tried on a printer. Closes when the picker offers only
+what the printer takes, with a way to still open a 36mm file.
