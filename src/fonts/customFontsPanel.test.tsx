@@ -59,4 +59,24 @@ describe('CustomFontsPanel', () => {
     await settle();
     expect(screen.queryAllByText('not saved')).toHaveLength(1);
   });
+
+  it('lists a font removed while it was being saved again', async () => {
+    let land = () => {};
+    vi.mocked(addCustomFont).mockReturnValue(new Promise((resolve) => { land = resolve; }));
+    render(<CustomFontsPanel />);
+    await settle();
+    fireEvent.click(screen.getByText('Add font…'));
+    fireEvent.change(screen.getByLabelText(/Atlas pair/), { target: { files: [jsonFile, pngFile] } });
+    await settle();
+    fireEvent.change(screen.getByLabelText('Family'), { target: { value: 'A' } });
+    fireEvent.blur(screen.getByLabelText('Family'));
+    fireEvent.click(screen.getByText('Add'));
+    await settle();
+    fireEvent.click(screen.getByLabelText('Remove A 400'));
+    await settle();
+    expect(screen.queryByText(/removed, takes effect/)).not.toBeNull();
+    land();
+    await settle();
+    expect(screen.queryByText(/removed, takes effect/)).toBeNull();
+  });
 });

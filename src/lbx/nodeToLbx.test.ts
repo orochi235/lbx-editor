@@ -1,5 +1,5 @@
-/** Every field of every kind of object reaches the file, with no value left at
- *  what the exporter would have written anyway. */
+/** Every field .lbx carries for each kind of object reaches the file. A rect's
+ *  fill has no control and no brush here, so it isn't one of them. */
 import { describe, it, expect } from 'vitest';
 import { nodeToLbx } from './nodeToLbx';
 
