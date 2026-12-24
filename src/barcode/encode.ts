@@ -16,30 +16,7 @@ import { encodeItf } from './itf';
 import { encodeCodabar } from './codabar';
 import { encodeDataMatrix } from './datamatrix';
 import { encodePdf417 } from './pdf417';
-
-/**
- * The protocols `encodeBarcode` can actually draw, in the order the property
- * panel offers them. The dispatcher below is the authority; `encode.test.ts`
- * pins this list against it so the two can't drift.
- */
-export const SUPPORTED_PROTOCOLS = [
-  'CODE128',
-  'GS1-128',
-  'CODE39',
-  'ITF',
-  'CODABAR',
-  'EAN13',
-  'EAN8',
-  'UPCA',
-  'UPCE',
-  'QRCODE',
-  'DATAMATRIX',
-  'PDF417',
-] as const satisfies readonly BarcodeProtocol[];
-
-export function isSupportedProtocol(protocol: BarcodeProtocol): boolean {
-  return (SUPPORTED_PROTOCOLS as readonly BarcodeProtocol[]).includes(protocol);
-}
+import { symbologyOf } from './symbologies';
 
 export interface EncodeRequest {
   protocol: BarcodeProtocol;
@@ -124,7 +101,7 @@ function unsupportedReason(protocol: BarcodeProtocol): string {
     default:
       // A whole sentence, because the property panel shows this verbatim and a
       // bare protocol name reads as a label rather than an explanation.
-      return `${protocol} isn't rendered yet`;
+      return `${symbologyOf(protocol).label} isn't rendered yet`;
   }
 }
 

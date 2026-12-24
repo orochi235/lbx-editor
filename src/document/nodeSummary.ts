@@ -1,3 +1,4 @@
+import { symbologyOf } from '@/barcode';
 import type { LabelNodeData } from './label';
 
 export const KIND_NAMES: Record<LabelNodeData['kind'], string> = {
@@ -23,7 +24,7 @@ export function nodeSummary(data: LabelNodeData): string {
     case 'image':
       return data.originalName ? `${kind} ${data.originalName}` : kind;
     case 'barcode':
-      return `${kind} ${data.protocol}`;
+      return `${kind} ${symbologyOf(data.protocol).label}`;
     default:
       return kind;
   }

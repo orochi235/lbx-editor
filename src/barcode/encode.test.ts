@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { BarcodeProtocol } from 'bil-lbx';
-import { encodeBarcode, parseRatio, SUPPORTED_PROTOCOLS, isSupportedProtocol } from './encode';
+import { encodeBarcode, parseRatio } from './encode';
+import { DRAWN_PROTOCOLS, symbologyOf } from './symbologies';
 
 /** Every protocol .lbx can carry. */
 const ALL_PROTOCOLS: BarcodeProtocol[] = [
@@ -8,19 +9,24 @@ const ALL_PROTOCOLS: BarcodeProtocol[] = [
   'CODABAR', 'QRCODE', 'DATAMATRIX', 'PDF417', 'MAXICODE', 'GS1-128', 'GS1DATABAR', 'RSS',
 ];
 
-describe('SUPPORTED_PROTOCOLS', () => {
+describe('the symbology table', () => {
   // A protocol the dispatcher handles rejects a bad payload as 'invalid'; one
   // it doesn't handle falls through to 'unsupported'. So probing with a single
   // payload separates the two regardless of whether it happens to be valid.
   it.each(ALL_PROTOCOLS)('agrees with the dispatcher about %s', (protocol) => {
     const result = encodeBarcode({ protocol, data: '12345670' });
     const dispatcherHandlesIt = result.ok || result.reason !== 'unsupported';
-    expect(dispatcherHandlesIt).toBe(isSupportedProtocol(protocol));
+    expect(symbologyOf(protocol).drawn).toBe(dispatcherHandlesIt);
   });
 
-  it('lists only protocols .lbx can carry, without duplicates', () => {
-    expect(new Set(SUPPORTED_PROTOCOLS).size).toBe(SUPPORTED_PROTOCOLS.length);
-    for (const p of SUPPORTED_PROTOCOLS) expect(ALL_PROTOCOLS).toContain(p);
+  it.each(DRAWN_PROTOCOLS)('states the shape %s encodes to', (protocol) => {
+    const result = encodeBarcode({ protocol, data: '123', zeroFill: true });
+    if (!result.ok) throw new Error(result.detail);
+    expect(symbologyOf(protocol).kind).toBe(result.kind);
+  });
+
+  it('calls a protocol no type knows by the name in the file, and draws none', () => {
+    expect(symbologyOf('NEWCODE' as BarcodeProtocol)).toMatchObject({ label: 'NEWCODE', drawn: false });
   });
 });
 

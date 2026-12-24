@@ -1,10 +1,9 @@
 export {
   encodeBarcode,
   parseRatio,
-  SUPPORTED_PROTOCOLS,
-  isSupportedProtocol,
   type EncodeRequest,
 } from './encode';
+export { DRAWN_PROTOCOLS, symbologyOf, type Symbology } from './symbologies';
 export {
   barcodeRects,
   barcodeBackgroundRect,

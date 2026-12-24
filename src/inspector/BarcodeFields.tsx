@@ -6,8 +6,8 @@ import type { LabelNodeData, LabelLayer, LabelPose } from '@/document/label';
 import {
   barcodeModuleDots,
   moduleFitness,
-  isSupportedProtocol,
-  SUPPORTED_PROTOCOLS,
+  DRAWN_PROTOCOLS,
+  symbologyOf,
   type BarcodeSymbol,
 } from '@/barcode';
 import { barcodeSymbolOf } from '@/document/barcodeSymbol';
@@ -16,23 +16,8 @@ import { PRINT_DPI } from '@/printhead/tapeMedia';
 
 type BarcodeData = Extract<LabelNodeData, { kind: 'barcode' }>;
 
-const PROTOCOL_LABELS: Partial<Record<BarcodeProtocol, string>> = {
-  CODE128: 'Code 128',
-  'GS1-128': 'GS1-128',
-  CODE39: 'Code 39',
-  ITF: 'ITF (Interleaved 2 of 5)',
-  CODABAR: 'Codabar (NW-7)',
-  EAN13: 'EAN-13',
-  EAN8: 'EAN-8',
-  UPCA: 'UPC-A',
-  UPCE: 'UPC-E',
-  QRCODE: 'QR Code',
-};
-
-/** Symbologies with a narrow:wide ratio. The others encode at a fixed one. */
-const RATIO_PROTOCOLS: BarcodeProtocol[] = ['CODE39', 'ITF', 'CODABAR'];
-/** Symbologies whose payload is a fixed-length number we can pad. */
-const ZERO_FILL_PROTOCOLS: BarcodeProtocol[] = ['EAN13', 'EAN8', 'UPCA', 'UPCE'];
+/** The symbologies that can be picked, by the names people know them by. */
+const PROTOCOL_OPTIONS = DRAWN_PROTOCOLS.map((value) => ({ value, label: symbologyOf(value).label }));
 
 const ECC_OPTIONS = (['7%', '15%', '25%', '30%'] as QrEccLevel[]).map((v) => ({ value: v, label: v }));
 const VERSION_OPTIONS = [
@@ -61,22 +46,20 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
     });
   }, [scene, nodeId, pose]);
   const update = (partial: Partial<BarcodeData>) => commit({ ...data, ...partial });
-  const updateQr = (partial: NonNullable<BarcodeData['qrCode']>) =>
-    commit({ ...data, qrCode: { ...data.qrCode, ...partial } });
 
   // The same encode the canvas runs, so what the panel reports is exactly what
   // got drawn — including the check digit the encoder appended.
   const result = barcodeSymbolOf(data);
-  const isQr = data.protocol === 'QRCODE';
+  const symbology = symbologyOf(data.protocol);
   // An imported file can carry a symbology we don't draw. Offer it as the
   // current value so opening the panel never silently re-encodes the node —
   // but don't let it be chosen.
-  const protocolOptions = [
-    ...(isSupportedProtocol(data.protocol)
-      ? []
-      : [{ value: data.protocol, label: `${data.protocol} (not supported)`, disabled: true }]),
-    ...SUPPORTED_PROTOCOLS.map((p) => ({ value: p, label: PROTOCOL_LABELS[p] ?? p })),
-  ];
+  const protocolOptions = symbology.drawn
+    ? PROTOCOL_OPTIONS
+    : [
+        { value: data.protocol, label: `${symbology.label} (not supported)`, disabled: true },
+        ...PROTOCOL_OPTIONS,
+      ];
 
   return (
     <>
@@ -109,7 +92,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
       )}
       {result.ok && <SizeWarning symbol={result} pose={pose} />}
 
-      {RATIO_PROTOCOLS.includes(data.protocol) && (
+      {symbology.barRatio && (
         <PropertyField
           kind="enum"
           label="Bar ratio"
@@ -118,7 +101,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
           onChange={(barRatio) => update({ barRatio })}
         />
       )}
-      {data.protocol === 'ITF' && (
+      {symbology.checkDigit && (
         <PropertyField
           kind="boolean"
           label="Check digit"
@@ -126,7 +109,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
           onChange={(checkDigit) => update({ checkDigit })}
         />
       )}
-      {ZERO_FILL_PROTOCOLS.includes(data.protocol) && (
+      {symbology.zeroFill && (
         <PropertyField
           kind="boolean"
           label="Zero-fill"
@@ -135,51 +118,65 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
           onChange={(zeroFill) => update({ zeroFill })}
         />
       )}
-      {/* Outside the isQr branch below: every symbology needs a blank margin
-          to scan, so unlike the controls around it this one always applies. */}
+      {/* Every symbology needs a blank margin to scan, so unlike the controls
+          around it this one always applies. */}
       <PropertyField
         kind="boolean"
         label="Opaque background"
         value={data.opaqueBackground}
         onChange={(opaqueBackground) => update({ opaqueBackground })}
       />
+      {data.protocol === 'QRCODE' && <QrFields data={data} onCommit={commit} />}
+      {symbology.kind === '1d' && <HumanReadableFields data={data} onChange={update} />}
+    </>
+  );
+}
 
-      {isQr ? (
-        <>
-          <PropertyField<QrEccLevel>
-            kind="enum"
-            label="Error correction"
-            value={data.qrCode?.eccLevel ?? '15%'}
-            options={ECC_OPTIONS}
-            onChange={(eccLevel) => updateQr({ eccLevel })}
-          />
-          <PropertyField
-            kind="enum"
-            label="Version"
-            value={data.qrCode?.version ?? 'auto'}
-            options={VERSION_OPTIONS}
-            onChange={(version) => updateQr({ version })}
-          />
-        </>
-      ) : (
-        <>
-          <PropertyField
-            kind="boolean"
-            label="Human-readable"
-            description="Print the encoded text under the bars"
-            value={data.humanReadable}
-            onChange={(humanReadable) => update({ humanReadable })}
-          />
-          {data.humanReadable && (
-            <PropertyField<BarcodeData['humanReadableAlignment']>
-              kind="enum"
-              label="Text align"
-              value={data.humanReadableAlignment}
-              options={ALIGN_OPTIONS}
-              onChange={(humanReadableAlignment) => update({ humanReadableAlignment })}
-            />
-          )}
-        </>
+function QrFields({ data, onCommit }: { data: BarcodeData; onCommit: (next: BarcodeData) => void }) {
+  const update = (partial: NonNullable<BarcodeData['qrCode']>) =>
+    onCommit({ ...data, qrCode: { ...data.qrCode, ...partial } });
+  return (
+    <>
+      <PropertyField<QrEccLevel>
+        kind="enum"
+        label="Error correction"
+        value={data.qrCode?.eccLevel ?? '15%'}
+        options={ECC_OPTIONS}
+        onChange={(eccLevel) => update({ eccLevel })}
+      />
+      <PropertyField
+        kind="enum"
+        label="Version"
+        value={data.qrCode?.version ?? 'auto'}
+        options={VERSION_OPTIONS}
+        onChange={(version) => update({ version })}
+      />
+    </>
+  );
+}
+
+/** Only for 1D: a 2D symbol has no bars to print text under. */
+function HumanReadableFields({ data, onChange }: {
+  data: BarcodeData;
+  onChange: (partial: Partial<BarcodeData>) => void;
+}) {
+  return (
+    <>
+      <PropertyField
+        kind="boolean"
+        label="Human-readable"
+        description="Print the encoded text under the bars"
+        value={data.humanReadable}
+        onChange={(humanReadable) => onChange({ humanReadable })}
+      />
+      {data.humanReadable && (
+        <PropertyField<BarcodeData['humanReadableAlignment']>
+          kind="enum"
+          label="Text align"
+          value={data.humanReadableAlignment}
+          options={ALIGN_OPTIONS}
+          onChange={(humanReadableAlignment) => onChange({ humanReadableAlignment })}
+        />
       )}
     </>
   );
