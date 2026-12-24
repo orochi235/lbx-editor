@@ -14,9 +14,7 @@ import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { renderForPrint } from './printRender';
 import { registerFonts, canvasFontsInUse } from '@/fonts/fonts';
 import { barcodeProblemIn, tapeMismatchMessage } from './printPreflight';
-
-/** Set once a USB device grant exists; lets us distinguish "printer asleep" from "never granted". */
-const USB_GRANT_FLAG = 'lbx-editor.hasUsbGrant';
+import { forgetUsbGrant, rememberUsbGrant, usbGrantRemembered } from './usbGrant';
 
 interface PrintJobArgs {
   printerRef: RefObject<BrotherPrinter | null>;
@@ -111,10 +109,10 @@ export function usePrintJob({
         status = await printer.print(job, jobOpts);
       } catch (err) {
         if (!(err instanceof NoGrantedDeviceError)) throw err;
-        if (localStorage.getItem(USB_GRANT_FLAG)) {
-          // One-shot hint: clearing the flag means a repeat click falls through to
+        if (usbGrantRemembered()) {
+          // One-shot hint: forgetting the grant means a repeat click falls through to
           // the picker, so a revoked permission can't dead-end the Print button.
-          localStorage.removeItem(USB_GRANT_FLAG);
+          forgetUsbGrant();
           toast.danger('Printer not found', {
             description:
               'It may have auto-powered off. Press its power button, then print again.',
@@ -127,7 +125,7 @@ export function usePrintJob({
       // A grant exists (the print went through) — remember for the
       // asleep-vs-never-granted hint. Serial grants don't persist, so
       // the flag stays USB-only.
-      if ('usb' in navigator) localStorage.setItem(USB_GRANT_FLAG, '1');
+      if ('usb' in navigator) rememberUsbGrant();
       if (status.hasError) {
         toast.danger('Printer reported an error', {
           description: 'Check the tape and that the cover is closed.',

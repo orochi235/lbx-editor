@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { usePersistedFlag } from '@/prefs/usePersistedFlag';
+import { usePersistedFlag } from './usePersistedFlag';
 
 /** A collapsible sidebar section whose folded state survives a reload. */
 export function InspectorPanel({ id, title, defaultCollapsed = false, children }: {

@@ -75,8 +75,8 @@ Standalone Vite + React app consuming:
   WebUSB/Web Serial transports, and the `createBrotherPrinter` facade (device
   acquisition, keepalive, status events). Weasel renders pixels for print via
   `renderSceneToPixels` (`src/print/labelRender.ts` is just the unit math); obwat
-  owns pixels-to-paper. UX policy (grant-flag localStorage, alert copy) stays
-  app-side, in `src/print/usePrintJob.ts`.
+  owns pixels-to-paper. UX policy (remembering a grant in `usbGrant.ts`, alert
+  copy) stays app-side, in `src/print/`.
 
 ## Local development
 
