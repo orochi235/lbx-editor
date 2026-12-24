@@ -96,7 +96,10 @@ describe('src/ directories', () => {
 
   it('reach each other through @/', () => {
     const outside = sources.flatMap(({ file, imports }) => imports
-      .filter((path) => path.startsWith('..') && areaOf(targetOf(file, path)!) !== areaOf(file))
+      .filter((path) => {
+        const target = targetOf(file, path);
+        return path.startsWith('.') && target!.includes('/') && areaOf(target!) !== areaOf(file);
+      })
       .map((path) => `${file} imports ${path}`));
     expect(outside).toEqual([]);
   });
@@ -123,6 +126,7 @@ const ONE_ANSWER: { name: string; home: string[]; instead: string }[] = [
     home: ['document/useAutosave.ts'],
     instead: 'useEditorPrefs for a setting, or readLocal and writeLocal from @weasel-js/storage',
   },
+  { name: 'localStorageAdapter', home: ['prefs/prefsStorage.ts'], instead: 'useEditorPrefs' },
   { name: 'atob', home: ['images/imageUtils.ts'], instead: 'base64ToBytes' },
   { name: 'getImageDimensions', home: ['images/imageUtils.ts', 'images/readImageFile.ts'], instead: 'readImageFile' },
   { name: 'Printers', home: ['printhead/tapeMedia.ts'], instead: 'mediaFor or PRINT_DPI' },
