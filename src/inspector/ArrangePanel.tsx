@@ -17,7 +17,7 @@ import type { IconRef } from '@weasel-js/icons';
 import { icon } from '@/icons';
 import { nodeSummary } from '@/document/nodeSummary';
 import { snapNodePose } from '@/print/dotSnap';
-import { PRINT_DPI } from '@/print/printDpi';
+import { PRINT_DPI } from '@/print/printMedia';
 
 type Reference = 'key' | 'selection' | 'label';
 

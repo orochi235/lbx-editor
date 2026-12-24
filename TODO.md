@@ -10,8 +10,8 @@ the kit `StatusBar` (~175); both are ui's `Bar`, and `ZoomControl` comes from `@
 It says print uses "the same `drawOne` as the screen" (~160, and `printRender.ts`'s comment); print passes
 `printDrawOne`, the same `drawLabelNode` without the ink remap and with black-on-white barcodes. The barcode-background
 item says "hence the `^0.2.2` range" (~290); the range is `^0.3.1`. Also, `detectTapeSize`'s comment in `lbxImport.ts`
-says its widths can't drift from what export uses, but export reads bil-lbx's `TAPE` through `TAPE_FORMAT_MAP`, a
-second table. Closes when CLAUDE.md and those comments describe the code.
+says its widths can't drift from what export uses, but export reads bil-lbx's `TAPE` and import reads `TAPE_SIZES`,
+which only `tapeSize.test.ts` holds together. Closes when CLAUDE.md and those comments describe the code.
 
 ## The hand tool warns on every render (fix waiting on a weasel release)
 

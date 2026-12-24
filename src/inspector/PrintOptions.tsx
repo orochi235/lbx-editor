@@ -2,7 +2,7 @@ import type { NodeId, Scene } from '@weasel-js/core';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
 import { isDitherProtected, snapToDots } from '@/print/dotSnap';
-import { PRINT_DPI } from '@/print/printDpi';
+import { PRINT_DPI } from '@/print/printMedia';
 
 type LabelScene = Scene<LabelNodeData, LabelLayer, LabelPose>;
 

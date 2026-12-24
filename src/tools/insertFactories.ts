@@ -3,7 +3,7 @@ import type { InsertNodeFactory } from '@weasel-js/core';
 import type { LabelNodeData } from '@/document/label';
 import { buildImageInsert, type PendingImage } from '@/images/imageInsert';
 import { snapNodePose } from '@/print/dotSnap';
-import { PRINT_DPI } from '@/print/printDpi';
+import { PRINT_DPI } from '@/print/printMedia';
 
 /**
  * The per-kind factories the `insert` action materializes nodes through. Each

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
-import { Printers } from 'obwat';
 import type { NodeId, Scene, View } from '@weasel-js/core';
-import { tapeWidthMm, type LabelLayer, type LabelNodeData, type LabelPose, type TapeSize } from '@/document/label';
+import type { LabelLayer, LabelNodeData, LabelPose, TapeSize } from '@/document/label';
+import { mediaFor } from '@/print/printMedia';
 import { checkDocument, type CheckedNode, type Diagnostic } from './diagnostics';
 
 interface DocumentChecksArgs {
@@ -30,7 +30,7 @@ export function useDocumentChecks({
 }: DocumentChecksArgs) {
   const diagnostics = useMemo(() => {
     if (!enabled) return [];
-    const media = Printers.ptP710bt.media(tapeWidthMm(tapeSize));
+    const media = mediaFor(tapeSize);
     const nodes: CheckedNode[] = [];
     for (const [id, node] of scene.nodes) {
       nodes.push({ id: String(id), pose: node.pose, data: node.data });

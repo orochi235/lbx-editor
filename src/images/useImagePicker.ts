@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { ToolsApi } from '@weasel-js/core';
-import { toast } from '@weasel-js/ui/components/Toast';
-import { fileToBase64, guessMimeType, getImageDimensions } from './imageUtils';
 import type { PendingImage } from './imageInsert';
+import { readImageFile, toastUnreadableImage } from './readImageFile';
 
 /**
  * The image tool's file picker: a hidden input opened on entry into the tool,
@@ -19,24 +18,13 @@ export function useImagePicker(tools: ToolsApi | null, paperWidth: number, paper
     if (imageInputRef.current) imageInputRef.current.value = '';
     if (!file) return;
     try {
-      const mimeType = file.type || guessMimeType(file.name);
-      const src = await fileToBase64(file);
-      const dims = await getImageDimensions(src, mimeType, paperWidth - 20, paperHeight - 10);
-      pendingImageRef.current = {
-        src,
-        originalName: file.name,
-        mimeType,
-        defaultWidth: dims.width,
-        defaultHeight: dims.height,
-      };
+      pendingImageRef.current = await readImageFile(file, paperWidth, paperHeight);
     } catch {
       // Undecodable pick: without this, the crosshair stays armed and every
       // drag silently inserts nothing (the factory rejects on null pending).
       pendingImageRef.current = null;
       if (toolsRef.current?.active === 'image') toolsRef.current.setActive('select');
-      toast.danger('Image not readable', {
-        description: `Chrome may not decode "${file.name}". Try a PNG or JPEG.`,
-      });
+      toastUnreadableImage(file);
     }
   }, [paperWidth, paperHeight]);
 

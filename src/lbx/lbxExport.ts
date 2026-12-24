@@ -10,7 +10,7 @@ import {
   type LabelConfig,
   type LabelObject as LbxObject,
 } from 'bil-lbx';
-import { ensureBmp32Bytes } from '@/images/imageUtils';
+import { base64ToBytes, ensureBmp32Bytes } from '@/images/imageUtils';
 import { encodeBarcode, barcodeRequest, barcodeModulePt } from '@/barcode';
 import { boxFromSymbolPose } from '@/barcode/poseBox';
 import { DEFAULT_LABEL_LENGTH, lineEndpoints, type LabelNodeData, type LabelPose, type TapeSize } from '@/document/label';
@@ -20,15 +20,6 @@ interface SceneNode {
   data: LabelNodeData;
   pose: LabelPose;
 }
-
-const TAPE_FORMAT_MAP: Record<TapeSize, { width: number; format: number }> = {
-  '6mm': TAPE['6mm'],
-  '9mm': TAPE['9mm'],
-  '12mm': TAPE['12mm'],
-  '18mm': TAPE['18mm'],
-  '24mm': TAPE['24mm'],
-  '36mm': TAPE['36mm'],
-};
 
 /**
  * The data column count behind a PDF417's module width, or undefined if that
@@ -48,7 +39,7 @@ export function sceneToLbxConfig(
   labelLength?: number,
   cutMarks: number[] = [],
 ): LabelConfig {
-  const tape = TAPE_FORMAT_MAP[tapeSize];
+  const tape = TAPE[tapeSize];
   const objects: LbxObject[] = [];
 
   for (const node of nodes) {
@@ -193,14 +184,10 @@ export function sceneToLbxConfig(
         break;
       }
       case 'image': {
-        // Decode base64 to Uint8Array
-        const binary = atob(data.src);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
         objects.push({
           type: 'image',
           position: { x: pose.x, y: pose.y, width: pose.width, height: pose.height },
-          imageData: bytes,
+          imageData: base64ToBytes(data.src),
           originalName: data.originalName,
         });
         break;

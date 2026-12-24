@@ -18,6 +18,14 @@ export async function fileToBase64(file: File): Promise<string> {
   return dataUrl.slice(dataUrl.indexOf(',') + 1);
 }
 
+/** The bytes behind a bare base64 string (no `data:` prefix). */
+export function base64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 const dataUriMemo = new WeakMap<object, string>();
 
 /** `data:` URI for an image node's embedded bytes — the cache key weasel's
@@ -42,10 +50,7 @@ export function imageDataUri(data: { src: string; mimeType: string }): string {
  *  format (the browser decodes those correctly itself). */
 function bmp32ToPngDataUri(base64: string): string | null {
   if (typeof document === 'undefined') return null;
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const decoded = decodeBmp32(bytes);
+  const decoded = decodeBmp32(base64ToBytes(base64));
   if (!decoded) return null;
   const canvas = document.createElement('canvas');
   canvas.width = decoded.width;
@@ -58,11 +63,7 @@ function bmp32ToPngDataUri(base64: string): string | null {
 
 /** Create an ImageBitmap from base64-encoded image data */
 export async function base64ToImageBitmap(base64: string, mimeType = 'image/png'): Promise<ImageBitmap> {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const blob = new Blob([bytes], { type: mimeType });
-  return createImageBitmap(blob);
+  return createImageBitmap(new Blob([base64ToBytes(base64)], { type: mimeType }));
 }
 
 /** Embedded-bitmap resolution: ~2× the printhead's 360 dpi (5 px/pt),

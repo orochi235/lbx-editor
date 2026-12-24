@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { PropertyField, PropertySpan } from '@weasel-js/ui/components/Properties';
 import type { BarcodeProtocol, QrEccLevel } from 'bil-lbx';
-import { Printers } from 'obwat';
 import type { LabelNodeData, LabelLayer, LabelPose } from '@/document/label';
 import {
   encodeBarcode,
@@ -14,7 +13,7 @@ import {
   type BarcodeSymbol,
 } from '@/barcode';
 import { snapNodePose } from '@/print/dotSnap';
-import { PRINT_DPI } from '@/print/printDpi';
+import { PRINT_DPI } from '@/print/printMedia';
 
 type BarcodeData = Extract<LabelNodeData, { kind: 'barcode' }>;
 
@@ -194,7 +193,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
  * limit belongs. Printing blocks separately on the impossible case.
  */
 function SizeWarning({ symbol, pose }: { symbol: BarcodeSymbol; pose: LabelPose }) {
-  const dots = barcodeModuleDots(symbol, pose, Printers.ptP710bt.dpi);
+  const dots = barcodeModuleDots(symbol, pose, PRINT_DPI);
   const fitness = moduleFitness(dots);
   if (fitness === 'ok') return null;
 

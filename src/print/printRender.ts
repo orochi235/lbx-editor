@@ -1,7 +1,8 @@
 import type { Scene } from '@weasel-js/core';
-import { Printers, type MediaSpec, type PixelRect, type RgbaImage } from 'obwat';
-import { tapeWidthMm, type LabelLayer, type LabelNodeData, type LabelPose, type TapeSize } from '@/document/label';
+import type { MediaSpec, PixelRect, RgbaImage } from 'obwat';
+import type { LabelLayer, LabelNodeData, LabelPose, TapeSize } from '@/document/label';
 import { labelRenderPlan, printableBandPt, renderLabelToRgba } from './labelRender';
+import { mediaFor } from './printMedia';
 import { printDrawOne } from '@/canvas/drawLabelNode';
 import { protectedRegions } from './ditherProtect';
 
@@ -25,7 +26,7 @@ export function renderForPrint({ scene, tapeSize, labelLengthPt, tapeWidthPt, gl
   rgba: RgbaImage;
   protect: PixelRect[];
 } {
-  const media = Printers.ptP710bt.media(tapeWidthMm(tapeSize));
+  const media = mediaFor(tapeSize);
   const geometry = {
     labelLengthPt,
     tapeWidthPt,

@@ -3,7 +3,6 @@ import type { Scene } from '@weasel-js/core';
 import { toast } from '@weasel-js/ui/components/Toast';
 import {
   rgbaToRaster,
-  Printers,
   NoGrantedDeviceError,
   type BrotherPrinter,
   type DitherAlgorithm,
@@ -12,6 +11,7 @@ import {
 import { tapeWidthMm, type LabelLayer, type LabelNodeData, type LabelPose, type TapeSize } from '@/document/label';
 import { encodeBarcode, barcodeRequest, barcodeModuleDots, moduleFitness } from '@/barcode';
 import { sliceRasterAtCuts } from '@/document/cutMarks';
+import { PRINT_DPI } from './printMedia';
 import { renderForPrint } from './printRender';
 import { registerFonts, canvasFontsInUse } from '@/fonts/fonts';
 import {
@@ -70,7 +70,7 @@ export function usePrintJob({
       if (!symbol.ok) {
         unrenderable++;
       } else if (
-        moduleFitness(barcodeModuleDots(symbol, node.pose, Printers.ptP710bt.dpi)) === 'unrenderable'
+        moduleFitness(barcodeModuleDots(symbol, node.pose, PRINT_DPI)) === 'unrenderable'
       ) {
         undersized++;
       }

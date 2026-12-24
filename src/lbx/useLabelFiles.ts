@@ -5,8 +5,8 @@ import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
 import { exportLbx } from './lbxExport';
 import { importLbx } from './lbxImport';
 import { snapNodePose } from '@/print/dotSnap';
-import { PRINT_DPI } from '@/print/printDpi';
-import { fileToBase64, guessMimeType, getImageDimensions } from '@/images/imageUtils';
+import { PRINT_DPI } from '@/print/printMedia';
+import { readImageFile, toastUnreadableImage } from '@/images/readImageFile';
 import { genNodeId } from '@/document/nodeIds';
 import type { LabelConfig } from '@/document/useLabelConfig';
 
@@ -27,28 +27,23 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
 
   const addImageFromFile = useCallback(async (file: File) => {
     try {
-      const mimeType = file.type || guessMimeType(file.name);
-      const base64 = await fileToBase64(file);
-      const dims = await getImageDimensions(base64, mimeType, paperWidth - 20, paperHeight - 10);
-
+      const image = await readImageFile(file, paperWidth, paperHeight);
       const id = genNodeId();
       scene.add({
         kind: 'mark',
         id,
         layer: 'objects' as LabelLayer,
-        pose: { x: 10, y: 5, width: dims.width, height: dims.height },
+        pose: { x: 10, y: 5, width: image.defaultWidth, height: image.defaultHeight },
         data: {
           kind: 'image',
-          src: base64,
-          originalName: file.name,
-          mimeType,
+          src: image.src,
+          originalName: image.originalName,
+          mimeType: image.mimeType,
         },
       });
       selection.set([id]);
     } catch {
-      toast.danger('Image not readable', {
-        description: `Chrome may not decode "${file.name}". Try a PNG or JPEG.`,
-      });
+      toastUnreadableImage(file);
     }
   }, [scene, selection, paperWidth, paperHeight]);
 
