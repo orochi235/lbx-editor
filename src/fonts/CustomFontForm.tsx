@@ -95,31 +95,7 @@ export function CustomFontForm({ onAdded, onCancel }: {
         />
       </label>
 
-      {pending && (
-        <PropertyList>
-          <PropertyField
-            kind="string"
-            label="Family"
-            value={pending.family}
-            onChange={(family) => setPending({ ...pending, family })}
-          />
-          <PropertyField
-            kind="number"
-            label="Weight"
-            step={100}
-            min={100}
-            max={900}
-            value={pending.weight}
-            onChange={(weight) => setPending({ ...pending, weight })}
-          />
-          <PropertyField
-            kind="boolean"
-            label="Italic"
-            value={pending.italic}
-            onChange={(italic) => setPending({ ...pending, italic })}
-          />
-        </PropertyList>
-      )}
+      {pending && <VariantFields value={pending} onChange={setPending} />}
 
       {error && <p className="custom-fonts-panel__error">{error}</p>}
 
@@ -139,5 +115,37 @@ export function CustomFontForm({ onAdded, onCancel }: {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** What the metrics file said the font is, for the user to correct. */
+function VariantFields({ value, onChange }: {
+  value: PendingUpload;
+  onChange: (next: PendingUpload) => void;
+}) {
+  return (
+    <PropertyList>
+      <PropertyField
+        kind="string"
+        label="Family"
+        value={value.family}
+        onChange={(family) => onChange({ ...value, family })}
+      />
+      <PropertyField
+        kind="number"
+        label="Weight"
+        step={100}
+        min={100}
+        max={900}
+        value={value.weight}
+        onChange={(weight) => onChange({ ...value, weight })}
+      />
+      <PropertyField
+        kind="boolean"
+        label="Italic"
+        value={value.italic}
+        onChange={(italic) => onChange({ ...value, italic })}
+      />
+    </PropertyList>
   );
 }
