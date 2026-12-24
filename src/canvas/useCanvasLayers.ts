@@ -3,7 +3,7 @@ import { rectPath, type DrawCommand } from '@weasel-js/core';
 import type { LabelNode, LabelPose } from '@/document/label';
 import { drawLabelNode } from './drawLabelNode';
 import { remapNodeInk } from '@/printer/tapeColors';
-import { PRINT_DPI } from '@/print/printMedia';
+import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { registerFonts } from '@/fonts/fonts';
 import { paperLayer } from './paperLayer';
 

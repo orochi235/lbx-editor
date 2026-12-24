@@ -8,7 +8,8 @@
 import { describe, it, expect } from 'vitest';
 import { asNodeId, isSolidPaint, type DrawCommand } from '@weasel-js/core';
 import { drawLabelNode } from './drawLabelNode';
-import { encodeBarcode, barcodeRequest, barcodeBackgroundRect } from '@/barcode';
+import { barcodeBackgroundRect } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import type { LabelBarcodeData, LabelNode, LabelPose, LabelTextData } from '@/document/label';
 
 const pose: LabelPose = { x: 20, y: 12, width: 60, height: 24 };
@@ -67,7 +68,7 @@ describe('drawLabelNode, barcode colors', () => {
   });
 
   it('covers exactly the pose plus its quiet zone', () => {
-    const symbol = encodeBarcode(barcodeRequest(barcodeData));
+    const symbol = barcodeSymbolOf(barcodeData);
     if (!symbol.ok) throw new Error('fixture should encode');
     const expected = barcodeBackgroundRect(symbol, pose);
 

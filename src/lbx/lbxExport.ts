@@ -11,7 +11,8 @@ import {
   type LabelObject as LbxObject,
 } from 'bil-lbx';
 import { base64ToBytes, ensureBmp32Bytes } from '@/images/imageUtils';
-import { encodeBarcode, barcodeRequest, barcodeModulePt } from '@/barcode';
+import { barcodeModulePt } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import { boxFromSymbolPose } from '@/barcode/poseBox';
 import { DEFAULT_LABEL_LENGTH, lineEndpoints, type LabelNodeData, type LabelPose, type TapeSize } from '@/document/label';
 
@@ -90,7 +91,7 @@ export function sceneToLbxConfig(
         // and the symbol reopens at whatever size the reader invents.
         // Falls back to the imported values when the payload doesn't encode —
         // nothing better to say.
-        const encoded = encodeBarcode(barcodeRequest(data));
+        const encoded = barcodeSymbolOf(data);
         const modulePt = encoded.ok ? barcodeModulePt(encoded, pose) : undefined;
         const symbol2d = encoded.ok && encoded.kind === '2d' ? encoded : undefined;
         const cellPt = symbol2d !== undefined ? modulePt : undefined;

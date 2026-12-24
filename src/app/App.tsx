@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   SceneCanvas,
   useScene,
@@ -29,6 +29,7 @@ import { useAutosave } from '@/document/useAutosave';
 import { useCanvasView } from '@/canvas/useCanvasView';
 import { useCanvasLayers } from '@/canvas/useCanvasLayers';
 import { useEditorPrefs } from '@/prefs/useEditorPrefs';
+import { printableBandFor } from '@/printhead/tapeMedia';
 import { usePrinterSession } from '@/printer/usePrinterSession';
 import { useCassetteColors } from '@/printer/useCassetteColors';
 import { useDocumentChecks } from '@/checks/useDocumentChecks';
@@ -56,8 +57,9 @@ export function App() {
   const config = useLabelConfig(scene, sceneVersion);
   const {
     tapeSize, setTapeSize, autoLength, handleAutoLengthChange, setManualLength,
-    cutMarks, handleLabelsCountChange, labelLength, paperHeight, printableBand,
+    cutMarks, handleLabelsCountChange, labelLength, paperHeight,
   } = config;
+  const printableBand = useMemo(() => printableBandFor(tapeSize), [tapeSize]);
   // The "paper" is the tape, drawn landscape: the label length is its width.
   const paperWidth = labelLength;
 

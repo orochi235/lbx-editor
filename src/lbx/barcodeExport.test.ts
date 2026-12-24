@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import { sceneToLbxConfig, exportLbx } from './lbxExport';
 import { importLbx } from './lbxImport';
-import { encodeBarcode, barcodeRequest } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import type { LabelBarcodeData, LabelPose } from '@/document/label';
 
 const BASE: LabelBarcodeData = {
@@ -40,7 +40,7 @@ function exportOne(data: LabelBarcodeData, pose: { width: number; height: number
 describe('1D barcode export', () => {
   it('restates the pose width as barWidth', () => {
     const pose = { width: 120, height: 46 };
-    const symbol = encodeBarcode(barcodeRequest(BASE));
+    const symbol = barcodeSymbolOf(BASE);
     if (!symbol.ok || symbol.kind !== '1d') throw new Error('fixture should encode as 1D');
 
     expect(exportOne(BASE, pose).barWidth).toBeCloseTo(pose.width / symbol.totalModules, 6);
@@ -77,7 +77,7 @@ describe('QR export', () => {
 
   it('restates the pose as cellSize', () => {
     const pose = { width: 46, height: 46 };
-    const symbol = encodeBarcode(barcodeRequest(qr));
+    const symbol = barcodeSymbolOf(qr);
     if (!symbol.ok || symbol.kind !== '2d') throw new Error('fixture should encode as 2D');
 
     // Same relationship geometry.ts draws with: the symbol takes the smaller
@@ -86,7 +86,7 @@ describe('QR export', () => {
   });
 
   it('uses the smaller pose dimension, as the drawn symbol does', () => {
-    const symbol = encodeBarcode(barcodeRequest(qr));
+    const symbol = barcodeSymbolOf(qr);
     if (!symbol.ok || symbol.kind !== '2d') throw new Error('fixture should encode as 2D');
 
     const wide = exportOne(qr, { width: 200, height: 46 });
@@ -141,7 +141,7 @@ describe('2D barcode export', () => {
   });
 
   it('states the PDF417 layout it drew, rather than auto', () => {
-    const symbol = encodeBarcode(barcodeRequest(pdf));
+    const symbol = barcodeSymbolOf(pdf);
     if (!symbol.ok || symbol.kind !== '2d') throw new Error('fixture should encode as 2D');
 
     const out = exportOne(pdf, { width: 120, height: 40 });
@@ -154,7 +154,7 @@ describe('2D barcode export', () => {
   });
 
   it('grows the exported box by the 2 modules per side P-touch expects', () => {
-    const symbol = encodeBarcode(barcodeRequest(dm));
+    const symbol = barcodeSymbolOf(dm);
     if (!symbol.ok || symbol.kind !== '2d') throw new Error('fixture should encode as 2D');
     expect(symbol.cols).toBe(12);
 
@@ -222,7 +222,7 @@ describe('2D barcode round-trip', () => {
   for (const [name, data, pose] of cases) {
     it(`brings a ${name} back at the pose it left with`, async () => {
       const node = await roundTrip(data, pose);
-      const symbol = encodeBarcode(barcodeRequest(data));
+      const symbol = barcodeSymbolOf(data);
       if (!symbol.ok || symbol.kind !== '2d') throw new Error('fixture should encode as 2D');
 
       // The symbol takes whichever axis binds, so only that one is pinned by
@@ -241,9 +241,9 @@ describe('2D barcode round-trip', () => {
       data: '12345678',
       humanReadable: false,
     };
-    const before = encodeBarcode(barcodeRequest(pdf));
+    const before = barcodeSymbolOf(pdf);
     const node = await roundTrip(pdf, { x: 10, y: 8, width: 120, height: 40 });
-    const after = encodeBarcode(barcodeRequest(node.data as LabelBarcodeData));
+    const after = barcodeSymbolOf(node.data as LabelBarcodeData);
     if (!before.ok || before.kind !== '2d') throw new Error('fixture should encode as 2D');
     if (!after.ok || after.kind !== '2d') throw new Error('reimport should encode as 2D');
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import type { NodeId, Scene, View } from '@weasel-js/core';
 import type { LabelLayer, LabelNodeData, LabelPose, TapeSize } from '@/document/label';
-import { mediaFor } from '@/print/printMedia';
+import { mediaFor } from '@/printhead/tapeMedia';
 import { checkDocument, type CheckedNode, type Diagnostic } from './diagnostics';
 
 interface DocumentChecksArgs {

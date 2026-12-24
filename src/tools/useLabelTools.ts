@@ -12,8 +12,8 @@ import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
 import { TOOL_GROUPS, inGroup } from './toolGroups';
 import { labelInsertFactories } from './insertFactories';
 import type { PendingImage } from '@/images/imageInsert';
-import { snapNodePose } from '@/print/dotSnap';
-import { PRINT_DPI } from '@/print/printMedia';
+import { snapNodePose } from '@/printhead/dotSnap';
+import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { icon } from '@/icons';
 
 /**

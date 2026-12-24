@@ -9,7 +9,8 @@
  * Pure: geometry in, findings out. The presentation (anchored callouts) and the
  * preference gating it live in useDocumentChecks and DiagnosticCallout.
  */
-import { encodeBarcode, barcodeRequest, barcodeModuleDots, moduleFitness } from '@/barcode';
+import { barcodeModuleDots, moduleFitness } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import type { LabelNodeData, LabelPose } from '@/document/label';
 
 export type DiagnosticSeverity = 'error' | 'warning';
@@ -33,7 +34,7 @@ export interface CheckedNode {
 export interface DocumentGeometry {
   /** Label length in pt — the horizontal extent that prints. */
   labelLengthPt: number;
-  /** Printhead-reachable band in pt, from labelRender's printableBandPt. */
+  /** Printhead-reachable band in pt, from `printableBandPt`. */
   band: { y: number; height: number };
   dpi: number;
 }
@@ -45,7 +46,7 @@ function dots(n: number): string {
 
 function checkBarcode(node: CheckedNode, geometry: DocumentGeometry): Diagnostic | null {
   if (node.data.kind !== 'barcode') return null;
-  const symbol = encodeBarcode(barcodeRequest(node.data));
+  const symbol = barcodeSymbolOf(node.data);
   // An unencodable payload is already reported in the property panel and
   // blocks printing; this check is only about size.
   if (!symbol.ok) return null;

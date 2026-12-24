@@ -11,8 +11,6 @@ import {
 } from './label';
 import { fitLengthToContent } from './autoLength';
 import { equalCutMarks } from './cutMarks';
-import { printableBandPt } from '@/print/labelRender';
-import { mediaFor } from '@/print/printMedia';
 
 /** The document's tape, length, and cut marks — everything about the label
  *  that isn't an object on it. */
@@ -66,23 +64,12 @@ export function useLabelConfig(
   // the paper's height on the canvas.
   const paperHeight = TAPE_SIZES[tapeSize].width;
 
-  // The printhead-reachable band of the current tape, in label points —
-  // shared by the dim overlay, the print-preview bitmap, and its placement.
-  const printableBand = useMemo(() => {
-    const media = mediaFor(tapeSize);
-    return printableBandPt({
-      tapeWidthPt: paperHeight,
-      printableDots: media.printableDots,
-      dpi: media.dpi,
-    });
-  }, [tapeSize, paperHeight]);
-
   return {
     tapeSize, setTapeSize,
     autoLength, setAutoLength, handleAutoLengthChange,
     manualLength, setManualLength,
     cutMarks, setCutMarks, handleLabelsCountChange,
-    labelLength, paperHeight, printableBand,
+    labelLength, paperHeight,
   };
 }
 

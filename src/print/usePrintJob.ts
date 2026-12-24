@@ -9,9 +9,10 @@ import {
   type PrinterStatus,
 } from 'obwat';
 import { tapeWidthMm, type LabelLayer, type LabelNodeData, type LabelPose, type TapeSize } from '@/document/label';
-import { encodeBarcode, barcodeRequest, barcodeModuleDots, moduleFitness } from '@/barcode';
+import { barcodeModuleDots, moduleFitness } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import { sliceRasterAtCuts } from '@/document/cutMarks';
-import { PRINT_DPI } from './printMedia';
+import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { renderForPrint } from './printRender';
 import { registerFonts, canvasFontsInUse } from '@/fonts/fonts';
 import {
@@ -66,7 +67,7 @@ export function usePrintJob({
     let undersized = 0;
     for (const [, node] of (preflightChecks ? scene.nodes : [])) {
       if (node.data.kind !== 'barcode') continue;
-      const symbol = encodeBarcode(barcodeRequest(node.data));
+      const symbol = barcodeSymbolOf(node.data);
       if (!symbol.ok) {
         unrenderable++;
       } else if (

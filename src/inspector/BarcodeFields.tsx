@@ -4,16 +4,15 @@ import { PropertyField, PropertySpan } from '@weasel-js/ui/components/Properties
 import type { BarcodeProtocol, QrEccLevel } from 'bil-lbx';
 import type { LabelNodeData, LabelLayer, LabelPose } from '@/document/label';
 import {
-  encodeBarcode,
-  barcodeRequest,
   barcodeModuleDots,
   moduleFitness,
   isSupportedProtocol,
   SUPPORTED_PROTOCOLS,
   type BarcodeSymbol,
 } from '@/barcode';
-import { snapNodePose } from '@/print/dotSnap';
-import { PRINT_DPI } from '@/print/printMedia';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
+import { snapNodePose } from '@/printhead/dotSnap';
+import { PRINT_DPI } from '@/printhead/tapeMedia';
 
 type BarcodeData = Extract<LabelNodeData, { kind: 'barcode' }>;
 
@@ -67,7 +66,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
 
   // The same encode the canvas runs, so what the panel reports is exactly what
   // got drawn — including the check digit the encoder appended.
-  const result = encodeBarcode(barcodeRequest(data));
+  const result = barcodeSymbolOf(data);
   const isQr = data.protocol === 'QRCODE';
   // An imported file can carry a symbology we don't draw. Offer it as the
   // current value so opening the panel never silently re-encodes the node —

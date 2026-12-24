@@ -1,12 +1,12 @@
 /**
- * The one place a barcode node's fields become an encode request. The canvas,
- * the exporter and the print preflight all encode the same node and must agree
- * on the result, so they share this rather than each assembling their own.
+ * The one place a barcode node becomes a symbol. The canvas, the exporter, the
+ * document checks, and the print job all read the same node and must agree on
+ * the result, so they share this rather than each naming the fields they pass.
  */
-import type { LabelBarcodeData } from '@/document/label';
-import type { EncodeRequest } from './encode';
+import { encodeBarcode, type EncodeRequest, type EncodeResult } from '@/barcode';
+import type { LabelBarcodeData } from './label';
 
-export function barcodeRequest(data: LabelBarcodeData): EncodeRequest {
+function requestFor(data: LabelBarcodeData): EncodeRequest {
   return {
     protocol: data.protocol,
     data: data.data,
@@ -42,4 +42,9 @@ export function barcodeRequest(data: LabelBarcodeData): EncodeRequest {
         }
       : {}),
   };
+}
+
+/** The symbol a barcode node draws, or why it has none. */
+export function barcodeSymbolOf(data: LabelBarcodeData): EncodeResult {
+  return encodeBarcode(requestFor(data));
 }

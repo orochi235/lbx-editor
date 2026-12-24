@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { protectedRegions } from './ditherProtect';
-import { encodeBarcode, barcodeRequest, barcodeModulePt } from '@/barcode';
+import { isDitherProtected, protectedRegions } from './ditherProtect';
+import { barcodeModulePt } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import type { LabelBarcodeData, LabelNodeData, LabelPose } from '@/document/label';
 
 const GEOMETRY = { band: { y: 10 }, dpi: 180 };
@@ -28,7 +29,7 @@ function node(data: LabelNodeData, p: LabelPose = pose) {
 
 describe('protectedRegions', () => {
   it('maps a barcode pose into dot space, past the band and the quiet zone', () => {
-    const symbol = encodeBarcode(barcodeRequest(barcode()));
+    const symbol = barcodeSymbolOf(barcode());
     if (!symbol.ok) throw new Error('fixture should encode');
     const quiet = symbol.quiet.left * barcodeModulePt(symbol, pose);
 
@@ -113,12 +114,29 @@ describe('protectedRegions', () => {
 
   it('gives a 2D symbol the tighter quiet zone its spec asks for', () => {
     const qr = barcode({ protocol: 'QRCODE', data: 'https://example.com' });
-    const symbol = encodeBarcode(barcodeRequest(qr));
+    const symbol = barcodeSymbolOf(qr);
     if (!symbol.ok) throw new Error('fixture should encode');
 
     const [rect] = protectedRegions([node(qr)], GEOMETRY);
     const pad = (pose.x - rect!.x / SCALE) / barcodeModulePt(symbol, pose);
 
     expect(pad).toBeCloseTo(4, 6);
+  });
+});
+
+describe('isDitherProtected', () => {
+  it('protects barcodes, text and shapes by default, and not images', () => {
+    expect(isDitherProtected(barcode())).toBe(true);
+    expect(isDitherProtected({ kind: 'image', src: '', originalName: '', mimeType: 'image/png' })).toBe(false);
+    expect(isDitherProtected({
+      kind: 'line', strokeStyle: '#000', strokeWidth: 1, descending: false,
+    })).toBe(true);
+  });
+
+  it('follows the per-object flag, except on barcodes', () => {
+    expect(isDitherProtected({ kind: 'image', src: '', originalName: '', mimeType: 'image/png', noDither: true })).toBe(true);
+    expect(isDitherProtected({
+      kind: 'line', strokeStyle: '#000', strokeWidth: 1, descending: false, noDither: false,
+    })).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import { importLbx } from './lbxImport';
 import { exportLbx } from './lbxExport';
 import { MIN_LABEL_LENGTH_PT } from '@/document/autoLength';
 import type { LabelBarcodeData, LabelNodeData, LabelPose } from '@/document/label';
-import { encodeBarcode, barcodeRequest } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import { readFixture } from '../../test/fixtures/readFixture';
 
 /**
@@ -367,7 +367,7 @@ describe('barcode2.lbx, authored in P-touch Editor', () => {
 
     expect(rss).toHaveLength(3);
     for (const node of rss) {
-      expect(encodeBarcode(barcodeRequest(node.data))).toMatchObject({
+      expect(barcodeSymbolOf(node.data)).toMatchObject({
         ok: false,
         reason: 'unsupported',
       });

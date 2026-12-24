@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { barcodeModulePt, barcodeRequest, encodeBarcode } from '@/barcode';
-import { dotPt, gridAligned, isDitherProtected, snapNodePose, snapToDots } from './dotSnap';
+import { barcodeModulePt } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
+import { dotPt, gridAligned, snapNodePose, snapToDots } from './dotSnap';
 import type { LabelBarcodeData, LabelNodeData } from '@/document/label';
 
 const DPI = 180;
@@ -22,7 +23,7 @@ const code128: LabelBarcodeData = {
 const qr: LabelBarcodeData = { ...code128, protocol: 'QRCODE', data: 'hello' };
 
 const dotsPerModule = (data: LabelBarcodeData, pose: { width: number; height: number }) => {
-  const symbol = encodeBarcode(barcodeRequest(data));
+  const symbol = barcodeSymbolOf(data);
   if (!symbol.ok) throw new Error('did not encode');
   return barcodeModulePt(symbol, pose) / DOT;
 };
@@ -67,23 +68,6 @@ describe('snapNodePose', () => {
     };
     const pose = { x: 1.23, y: 4.56, width: 7.89, height: 10.11 };
     expect(snapNodePose(rect, pose, DPI)).toBe(pose);
-  });
-});
-
-describe('isDitherProtected', () => {
-  it('protects barcodes, text and shapes by default, and not images', () => {
-    expect(isDitherProtected(code128)).toBe(true);
-    expect(isDitherProtected({ kind: 'image', src: '', originalName: '', mimeType: 'image/png' })).toBe(false);
-    expect(isDitherProtected({
-      kind: 'line', strokeStyle: '#000', strokeWidth: 1, descending: false,
-    })).toBe(true);
-  });
-
-  it('follows the per-object flag, except on barcodes', () => {
-    expect(isDitherProtected({ kind: 'image', src: '', originalName: '', mimeType: 'image/png', noDither: true })).toBe(true);
-    expect(isDitherProtected({
-      kind: 'line', strokeStyle: '#000', strokeWidth: 1, descending: false, noDither: false,
-    })).toBe(false);
   });
 });
 

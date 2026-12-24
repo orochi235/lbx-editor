@@ -1,8 +1,9 @@
 import type { NodeId, Scene } from '@weasel-js/core';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
-import { isDitherProtected, snapToDots } from '@/print/dotSnap';
-import { PRINT_DPI } from '@/print/printMedia';
+import { isDitherProtected } from '@/print/ditherProtect';
+import { snapToDots } from '@/printhead/dotSnap';
+import { PRINT_DPI } from '@/printhead/tapeMedia';
 
 type LabelScene = Scene<LabelNodeData, LabelLayer, LabelPose>;
 

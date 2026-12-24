@@ -5,6 +5,7 @@ import {
 } from '@weasel-js/core'
 import type { LabelNodeData, LabelLayer, LabelPose } from '@/document/label'
 import type { RgbaImage } from 'obwat'
+import { printableBandPt } from '@/printhead/printableBand'
 
 interface LabelGeometry {
   /** Label length along the tape, in points (the paper's full width on the canvas). */
@@ -26,18 +27,6 @@ interface RenderArgs extends LabelGeometry {
    *  Lets repeat callers — the live print preview — reuse one context
    *  instead of churning one per render. Omit for one-shot renders. */
   gl?: WebGL2RenderingContext
-}
-
-/** The printable band's height and top offset in points: `printableDots` at
- *  `dpi`, centered in the full tape width. The printhead can't reach the
- *  tape's outer edges, so this is the only strip that prints. */
-export function printableBandPt({ tapeWidthPt, printableDots, dpi }: {
-  tapeWidthPt: number
-  printableDots: number
-  dpi: number
-}): { y: number; height: number } {
-  const height = printableDots * (72 / dpi)
-  return { y: (tapeWidthPt - height) / 2, height }
 }
 
 /**

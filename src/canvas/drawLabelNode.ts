@@ -17,15 +17,14 @@ import {
   type SceneViewDrawOne,
 } from '@weasel-js/core';
 import {
-  encodeBarcode,
   barcodeRects,
   barcodeBackgroundRect,
-  barcodeRequest,
   HUMAN_READABLE_HEIGHT_PT,
 } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import { substituteFontFamily, toWeaselAlign, toWeaselVerticalAlign } from '@/fonts/fonts';
 import { imageDataUri } from '@/images/imageUtils';
-import { gridAligned, type DotGrid } from '@/print/dotSnap';
+import { gridAligned, type DotGrid } from '@/printhead/dotSnap';
 import { lineEndpoints, type LabelLayer, type LabelNode, type LabelNodeData, type LabelPose } from '@/document/label';
 
 /**
@@ -97,7 +96,7 @@ export function drawLabelNode(
       }];
     }
     case 'barcode': {
-      const symbol = encodeBarcode(barcodeRequest(data));
+      const symbol = barcodeSymbolOf(data);
       if (!symbol.ok) {
         // Can't encode it — draw a box so the node stays visible and
         // selectable. printPreflight blocks the job rather than printing this.

@@ -157,8 +157,8 @@ Key weasel APIs used:
 
 ## Current state
 
-- Print renders through weasel's headless `renderSceneToPixels` with the same `drawOne` as the screen — print is the screen's rendering at printer resolution (WYSIWYG by construction). Uniform dpi/72 scale on both axes; only the tape's centered printable band renders (`printableBandPt` in `src/print/labelRender.ts`), and the canvas dims content outside it. The print job and the print preview share one render, `renderForPrint` (`src/print/printRender.ts`).
-- `src/` has one directory per concern (`app`, `document`, `lbx`, `images`, `fonts`, `canvas`, `tools`, `print`, `printer`, `checks`, `inspector`, `prefs`, `barcode`), and an import from another one goes through `@/`. `src/app/App.tsx` is the composition root: each concern is a `use*` hook in its own directory (`useLabelConfig`, `useCanvasView`, `useCanvasLayers`, `usePrintJob`, `useLabelFiles`, …), wired together there.
+- Print renders through weasel's headless `renderSceneToPixels` with the same `drawOne` as the screen — print is the screen's rendering at printer resolution (WYSIWYG by construction). Uniform dpi/72 scale on both axes; only the tape's centered printable band renders (`printableBandPt` in `src/printhead/printableBand.ts`), and the canvas dims content outside it. The print job and the print preview share one render, `renderForPrint` (`src/print/printRender.ts`).
+- `src/` has one directory per concern (`app`, `document`, `lbx`, `images`, `fonts`, `canvas`, `tools`, `printhead`, `print`, `printer`, `checks`, `inspector`, `prefs`, `barcode`), and an import from another one goes through `@/`. Those imports run one way: `barcode` and `document` at the bottom, `printhead` (what the tape's printable band and dot grid are) over them, and `app` on top. `src/app/App.tsx` is the composition root: each concern is a `use*` hook in its own directory (`useLabelConfig`, `useCanvasView`, `useCanvasLayers`, `usePrintJob`, `useLabelFiles`, …), wired together there.
 - Text renders via weasel MSDF text (screen and print share the same
   `textCommand` in `drawLabelNode`, so WYSIWYG holds). Bundled atlases
   (Inter, Barlow Condensed, JetBrains Mono; 400+700, synthetic italic) in
@@ -261,8 +261,8 @@ Key weasel APIs used:
   and diffusion carries a bar edge's error into the bar beside it. Barcodes
   are always protected (pose plus quiet zone); every other object follows its
   "Don't dither" flag (`noDither`, app-only — not in .lbx), which defaults on
-  for everything but images (`isDitherProtected` in `src/print/dotSnap.ts`).
-- Barcodes print on whole printer dots (`src/print/dotSnap.ts`). Each module is a
+  for everything but images (`isDitherProtected` in `src/print/ditherProtect.ts`).
+- Barcodes print on whole printer dots (`src/printhead/dotSnap.ts`). Each module is a
   whole number of dots — `snapNodePose`, which every path that sizes a
   barcode goes through: the resize behavior on `selectTool.resize`, typed
   W/H, match size, insert, import, and edits that change the module count.

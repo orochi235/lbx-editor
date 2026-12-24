@@ -1,8 +1,9 @@
 import type { Scene } from '@weasel-js/core';
 import type { MediaSpec, PixelRect, RgbaImage } from 'obwat';
 import type { LabelLayer, LabelNodeData, LabelPose, TapeSize } from '@/document/label';
-import { labelRenderPlan, printableBandPt, renderLabelToRgba } from './labelRender';
-import { mediaFor } from './printMedia';
+import { labelRenderPlan, renderLabelToRgba } from './labelRender';
+import { printableBandPt } from '@/printhead/printableBand';
+import { mediaFor } from '@/printhead/tapeMedia';
 import { printDrawOne } from '@/canvas/drawLabelNode';
 import { protectedRegions } from './ditherProtect';
 

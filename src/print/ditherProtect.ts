@@ -16,9 +16,9 @@
  * Pure: nodes and geometry in, dot-space rectangles out.
  */
 import type { PixelRect } from 'obwat';
-import { encodeBarcode, barcodeRequest, barcodeBackgroundRect } from '@/barcode';
+import { barcodeBackgroundRect } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import type { LabelNodeData, LabelPose } from '@/document/label';
-import { isDitherProtected } from './dotSnap';
 
 interface ProtectableNode {
   pose: LabelPose;
@@ -26,7 +26,7 @@ interface ProtectableNode {
 }
 
 interface RenderGeometry {
-  /** Printhead-reachable band in pt, from labelRender's `printableBandPt`. */
+  /** Printhead-reachable band in pt, from `printableBandPt`. */
   band: { y: number };
   dpi: number;
 }
@@ -65,10 +65,18 @@ export function protectedRegions(
   return regions;
 }
 
+/** Whether the dither leaves this node alone. Barcodes always; images never
+ *  by default, since tone is what dithering is for; everything else unless
+ *  turned off. */
+export function isDitherProtected(data: LabelNodeData): boolean {
+  if (data.kind === 'barcode') return true;
+  return data.noDither ?? data.kind !== 'image';
+}
+
 function protectedRect(node: ProtectableNode): LabelPose | null {
   const { data, pose } = node;
   if (data.kind === 'barcode') {
-    const symbol = encodeBarcode(barcodeRequest(data));
+    const symbol = barcodeSymbolOf(data);
     // The same rectangle the barcode *would* draw its background over — the
     // region is protected either way, since the bars need plain threshold
     // whether or not anything was masked under them.

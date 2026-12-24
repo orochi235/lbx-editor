@@ -7,7 +7,8 @@
  * size — resize, typed W/H, match size, insert, import, a payload edit that
  * changes the module count — goes through `snapNodePose`.
  */
-import { barcodeModulePt, barcodeRequest, encodeBarcode } from '@/barcode';
+import { barcodeModulePt } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import type { LabelNodeData, LabelPose } from '@/document/label';
 
 /** Which edge stays put when a size changes: `max` keeps the right (or
@@ -48,7 +49,7 @@ export function snapNodePose(
   anchor: SnapAnchor = TOP_LEFT,
 ): LabelPose {
   if (data.kind !== 'barcode') return pose;
-  const symbol = encodeBarcode(barcodeRequest(data));
+  const symbol = barcodeSymbolOf(data);
   if (!symbol.ok) return pose;
 
   const module = snapToDots(barcodeModulePt(symbol, pose), dpi);
@@ -80,12 +81,4 @@ export function gridAligned(pose: LabelPose, grid: DotGrid): LabelPose {
     x: Math.round(pose.x / dot) * dot,
     y: grid.originY + Math.round((pose.y - grid.originY) / dot) * dot,
   };
-}
-
-/** Whether the dither leaves this node alone. Barcodes always; images never
- *  by default, since tone is what dithering is for; everything else unless
- *  turned off. */
-export function isDitherProtected(data: LabelNodeData): boolean {
-  if (data.kind === 'barcode') return true;
-  return data.noDither ?? data.kind !== 'image';
 }

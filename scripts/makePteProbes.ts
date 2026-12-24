@@ -30,7 +30,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { buildLbx } from 'bil-lbx';
 import { sceneToLbxConfig } from '../src/lbx/lbxExport';
 import { importLbx } from '../src/lbx/lbxImport';
-import { encodeBarcode, barcodeRequest } from '../src/barcode';
+import { barcodeSymbolOf } from '../src/document/barcodeSymbol';
 import type { LabelBarcodeData, LabelNodeData, LabelPose, TapeSize } from '../src/document/label';
 
 interface Node {
@@ -175,7 +175,7 @@ interface Placed {
  * instead of whatever a hand-picked box happens to divide into.
  */
 function place2d(x: number, modulePt: number, spec: BarcodeSpec): Placed {
-  const encoded = encodeBarcode(barcodeRequest(barcodeData(spec)));
+  const encoded = barcodeSymbolOf(barcodeData(spec));
   if (!encoded.ok || encoded.kind !== '2d') {
     throw new Error(`${spec.protocol} "${spec.data}": ${encoded.ok ? `encoded as ${encoded.kind}` : encoded.detail}`);
   }
@@ -188,7 +188,7 @@ function place2d(x: number, modulePt: number, spec: BarcodeSpec): Placed {
 
 /** A 1D barcode sized so one narrow module is exactly `modulePt`. */
 function place1d(x: number, heightPt: number, modulePt: number, spec: BarcodeSpec): Placed & { modules: number } {
-  const encoded = encodeBarcode(barcodeRequest(barcodeData(spec)));
+  const encoded = barcodeSymbolOf(barcodeData(spec));
   if (!encoded.ok || encoded.kind !== '1d') {
     throw new Error(`${spec.protocol} "${spec.data}": ${encoded.ok ? `encoded as ${encoded.kind}` : encoded.detail}`);
   }

@@ -20,7 +20,6 @@ export {
   MIN_RELIABLE_MODULE_DOTS,
   type ModuleFitness,
 } from './scannability';
-export { barcodeRequest } from './request';
 export { horizontalQuiet, uniformQuiet } from './types';
 export type {
   BarcodeSymbol,

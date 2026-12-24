@@ -2,8 +2,8 @@ import type { RefObject } from 'react';
 import type { InsertNodeFactory } from '@weasel-js/core';
 import type { LabelNodeData } from '@/document/label';
 import { buildImageInsert, type PendingImage } from '@/images/imageInsert';
-import { snapNodePose } from '@/print/dotSnap';
-import { PRINT_DPI } from '@/print/printMedia';
+import { snapNodePose } from '@/printhead/dotSnap';
+import { PRINT_DPI } from '@/printhead/tapeMedia';
 
 /**
  * The per-kind factories the `insert` action materializes nodes through. Each
