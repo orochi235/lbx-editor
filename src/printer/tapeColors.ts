@@ -83,13 +83,16 @@ export function printsAsInk(css: string): boolean {
 
 /**
  * Recolor a node's ink-dark colors (the ones the printer would actually
- * print) to the cassette's ink color, for the screen preview. Returns `data`
+ * print) to the cassette's ink color, for the screen preview. Under light ink
+ * the rest become the tape they leave bare, or white text on a black box would
+ * vanish into the white that box is drawn in. Returns `data`
  * unchanged (same reference) when nothing would change, so bitmap caches
  * keyed on data stay warm; black ink is a no-op by construction.
  */
-export function remapNodeInk(data: LabelNodeData, ink: string): LabelNodeData {
+export function remapNodeInk(data: LabelNodeData, ink: string, tape: string): LabelNodeData {
   if (ink === '#000000') return data;
-  const swap = (c: string) => (printsAsInk(c) ? ink : c);
+  const bare = printsAsInk(ink) ? null : tape;
+  const swap = (c: string) => (printsAsInk(c) ? ink : bare ?? c);
   switch (data.kind) {
     case 'text': {
       const color = swap(data.color);

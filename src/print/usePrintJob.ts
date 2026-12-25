@@ -44,6 +44,10 @@ export function usePrintJob({
       });
       return;
     }
+    if (preflightChecks && scene.nodes.size === 0) {
+      toast.info('Nothing to print', { description: 'Add something to the label first.' });
+      return;
+    }
     // Preflight before touching the printer. Skipped wholesale when pre-print
     // checks are off — the user has said they want the job sent regardless, and
     // the printer remains the authority.

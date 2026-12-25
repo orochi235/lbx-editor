@@ -58,22 +58,27 @@ describe('remapNodeInk', () => {
   };
 
   it('recolors ink-dark colors to the cassette ink', () => {
-    expect(remapNodeInk(text, '#ffffff')).toMatchObject({ color: '#ffffff' });
-    expect(remapNodeInk(rect, '#c22525')).toMatchObject({ strokeStyle: '#c22525', fillColor: null });
-    expect(remapNodeInk(line, '#c22525')).toMatchObject({ strokeStyle: '#c22525' });
+    expect(remapNodeInk(text, '#ffffff', '#1a1a1a')).toMatchObject({ color: '#ffffff' });
+    expect(remapNodeInk(rect, '#c22525', '#1a1a1a')).toMatchObject({ strokeStyle: '#c22525', fillColor: null });
+    expect(remapNodeInk(line, '#c22525', '#1a1a1a')).toMatchObject({ strokeStyle: '#c22525' });
+  });
+
+  it('shows what light ink leaves bare as the tape', () => {
+    const reversed = { ...text, color: '#ffffff' };
+    expect(remapNodeInk(reversed, '#ffffff', '#1a1a1a')).toMatchObject({ color: '#1a1a1a' });
   });
 
   it('leaves light (non-printing) colors alone', () => {
     const lightText = { ...text, color: '#eeeeee' };
-    expect(remapNodeInk(lightText, '#c22525')).toBe(lightText);
+    expect(remapNodeInk(lightText, '#c22525', '#1a1a1a')).toBe(lightText);
   });
 
   it('is identity (same reference) for black ink', () => {
-    expect(remapNodeInk(text, '#000000')).toBe(text);
+    expect(remapNodeInk(text, '#000000', '#1a1a1a')).toBe(text);
   });
 
   it('remaps a dark rect fill', () => {
     const filled = { ...rect, fillColor: '#222222' };
-    expect(remapNodeInk(filled, '#ffffff')).toMatchObject({ strokeStyle: '#ffffff', fillColor: '#ffffff' });
+    expect(remapNodeInk(filled, '#ffffff', '#1a1a1a')).toMatchObject({ strokeStyle: '#ffffff', fillColor: '#ffffff' });
   });
 });

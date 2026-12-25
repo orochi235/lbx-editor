@@ -55,7 +55,7 @@ export function useCanvasLayers({
   // node data (a white-ink remap would erase the label under the <128
   // luminance threshold) and takes the parameter defaults.
   const drawScreenNode = useCallback((node: LabelNode, pose: LabelPose) => {
-    const data = remapNodeInk(node.data, inkCss);
+    const data = remapNodeInk(node.data, inkCss, tapeCss);
     return drawLabelNode(
       data === node.data ? node : { ...node, data },
       pose,
