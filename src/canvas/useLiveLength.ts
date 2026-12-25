@@ -7,8 +7,8 @@
  * refitting on each dispatcher pump, which gives the label something to
  * follow.
  *
- * It deliberately knows nothing about the scene: an id getter and the gesture
- * surface are the whole input, which keeps weasel's generics out of it and
+ * It deliberately knows nothing about the scene: an id getter, a way to ask
+ * what box an object takes up, and the gesture surface are the whole input, which keeps weasel's generics out of it and
  * makes it testable against a stub.
  */
 import { useCallback, useMemo, useSyncExternalStore } from 'react';

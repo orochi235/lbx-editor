@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { subscribeImageReady, type Scene } from '@weasel-js/core';
-import { subscribeGlyphReady } from '@weasel-js/font';
 import { ditherToMask, type DitherAlgorithm } from 'obwat';
 import type { LabelLayer, LabelNodeData, LabelPose, TapeSize } from '@/document/label';
 import { maskToRgba } from './printPreview';
 import { renderForPrint } from './printRender';
-import { registerFonts } from '@/fonts/fonts';
+import { registerFonts, subscribeFonts } from '@/fonts/fonts';
 
 interface PrintPreviewArgs {
   enabled: boolean;
@@ -38,7 +37,7 @@ export function usePrintPreview({
   const [assetEpoch, setAssetEpoch] = useState(0);
   useEffect(() => {
     const refresh = () => setAssetEpoch((n) => n + 1);
-    const stops = [subscribeImageReady(refresh), subscribeGlyphReady(refresh)];
+    const stops = [subscribeImageReady(refresh), subscribeFonts(refresh)];
     return () => stops.forEach((stop) => stop());
   }, []);
   useEffect(() => {

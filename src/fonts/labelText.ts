@@ -1,9 +1,8 @@
 /** How a label's text is set, and where on the label it lands. */
 import { useMemo, useSyncExternalStore } from 'react';
-import { glyphGeneration, subscribeGlyphReady } from '@weasel-js/font';
 import { textLineBoxes, type TextStyle } from '@weasel-js/text';
 import type { LabelNodeData, LabelPose, LabelTextData } from '@/document/label';
-import { substituteFontFamily, toWeaselAlign, toWeaselVerticalAlign } from './fonts';
+import { fontVersion, subscribeFonts, substituteFontFamily, toWeaselAlign, toWeaselVerticalAlign } from './fonts';
 
 export function labelTextStyle(data: LabelTextData): TextStyle {
   return {
@@ -49,7 +48,7 @@ export function occupiedBox(data: LabelNodeData, pose: LabelPose): LabelPose {
 
 /** Changes when text would measure differently, as when its font loads. */
 export function useFontVersion(): number {
-  return useSyncExternalStore(subscribeGlyphReady, glyphGeneration);
+  return useSyncExternalStore(subscribeFonts, fontVersion);
 }
 
 /** `occupiedBox`, as a new function whenever its answers may have changed. */
