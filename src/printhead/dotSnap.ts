@@ -7,7 +7,7 @@
  * `snapNodePose` over every edit the scene commits; a resize and an insert
  * call it too, so the drag previews the size the release will keep.
  */
-import { barcodeModulePt } from '@/barcode';
+import { barcodeModulePt, symbologyOf } from '@/barcode';
 import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import type { LabelNodeData, LabelPose } from '@/document/label';
 
@@ -47,12 +47,13 @@ export function snapNodePose(
   pose: LabelPose,
   dpi: number,
   anchor: SnapAnchor = TOP_LEFT,
+  sizedBy: { width: number; height: number } = pose,
 ): LabelPose {
   if (data.kind !== 'barcode') return pose;
   const symbol = barcodeSymbolOf(data);
   if (!symbol.ok) return pose;
 
-  const module = snapToDots(barcodeModulePt(symbol, pose), dpi);
+  const module = snapToDots(barcodeModulePt(symbol, sizedBy), dpi);
   if (symbol.kind === '1d') {
     return resized(pose, symbol.totalModules * module, pose.height, anchor);
   }
@@ -62,6 +63,25 @@ export function snapNodePose(
     symbol.rows * symbol.rowHeightModules * module,
     anchor,
   );
+}
+
+/** `to`, snapped, for a node that was `from`. A 2D barcode keeps its shape, so
+ *  when only one side was set, that side decides and the other follows. */
+export function resizedNodePose(
+  data: LabelNodeData,
+  from: LabelPose,
+  to: LabelPose,
+  dpi: number,
+  anchor?: SnapAnchor,
+): LabelPose {
+  const widthSet = to.width !== from.width;
+  const heightSet = to.height !== from.height;
+  const is2d = data.kind === 'barcode' && symbologyOf(data.protocol).kind === '2d';
+  if (!is2d || widthSet === heightSet) return snapNodePose(data, to, dpi, anchor);
+  return snapNodePose(data, to, dpi, anchor, {
+    width: widthSet ? to.width : Infinity,
+    height: heightSet ? to.height : Infinity,
+  });
 }
 
 /** The printer's dot grid in label points: columns from x = 0, rows from the

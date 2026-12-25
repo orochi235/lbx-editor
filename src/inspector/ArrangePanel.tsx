@@ -15,6 +15,8 @@ import {
 } from './arrange';
 import type { IconRef } from '@weasel-js/icons';
 import { icon } from '@/icons';
+import { resizedNodePose } from '@/printhead/dotSnap';
+import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { nodeSummary } from '@/document/nodeSummary';
 
 type Reference = 'key' | 'selection' | 'label';
@@ -69,13 +71,13 @@ export function ArrangePanel({ scene, selection, labelRect }: ArrangePanelProps)
     reference === 'label' ? labelRect
     : reference === 'key' ? scene.get(keyId)?.pose ?? null
     : unionRect(posed.map((p) => p.pose));
-  const movers = reference === 'key' ? posed.filter((p) => p.id !== keyId) : posed;
+  const movers = posed.filter((p) => !(reference === 'key' && p.id === keyId) && !scene.isLocked(p.id as NodeId));
 
   const apply = (label: string, next: Posed[]) => {
     scene.batch(label, () => {
       for (const { id, pose } of next) {
         const node = scene.get(id as NodeId);
-        if (node) scene.setPose(id as NodeId, pose);
+        if (node) scene.setPose(id as NodeId, resizedNodePose(node.data, node.pose, pose, PRINT_DPI));
       }
     });
   };

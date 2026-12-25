@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { barcodeModulePt } from '@/barcode';
 import { barcodeSymbolOf } from '@/document/barcodeSymbol';
-import { dotPt, gridAligned, snapNodePose, snapToDots } from './dotSnap';
+import { dotPt, gridAligned, resizedNodePose, snapNodePose, snapToDots } from './dotSnap';
 import type { LabelBarcodeData, LabelNodeData } from '@/document/label';
 
 const DPI = 180;
@@ -79,5 +79,29 @@ describe('gridAligned', () => {
     expect((at.y - grid.originY) / DOT).toBeCloseTo(Math.round((at.y - grid.originY) / DOT), 9);
     expect(Math.abs(at.x - 5)).toBeLessThanOrEqual(DOT / 2 + 1e-9);
     expect({ width: at.width, height: at.height }).toEqual({ width: 9, height: 9 });
+  });
+});
+
+describe('resizedNodePose', () => {
+  const from = snapNodePose(qr, { x: 10, y: 5, width: 25, height: 25 }, DPI);
+
+  it.each(['width', 'height'] as const)('lets a 2D barcode grow and shrink by its %s alone', (side) => {
+    for (const size of [from[side] * 2, from[side] / 3]) {
+      const next = resizedNodePose(qr, from, { ...from, [side]: size }, DPI);
+      expect(next[side]).toBeCloseTo(size, 0);
+      expect(next.width).toBeCloseTo(next.height, 9);
+      expect(snapNodePose(qr, next, DPI).width).toBeCloseTo(next.width, 9);
+    }
+  });
+
+  it('keeps the far edge a handle holds', () => {
+    const next = resizedNodePose(qr, from, { ...from, x: 0, width: from.width + 10 }, DPI, { x: 'max', y: 'min' });
+    expect(next.x + next.width).toBeCloseTo(from.x + from.width, 9);
+    expect(next.y).toBe(from.y);
+  });
+
+  it('fits inside a box given both sides', () => {
+    const box = { ...from, width: 60, height: 40 };
+    expect(resizedNodePose(qr, from, box, DPI)).toEqual(snapNodePose(qr, box, DPI));
   });
 });
