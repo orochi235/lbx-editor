@@ -97,6 +97,33 @@ describe('protectedRegions', () => {
     expect(region!.width).toBeCloseTo((pose.width + 2) * SCALE);
   });
 
+  const covers = (data: LabelNodeData, x: number, y: number) => protectedRegions([node(data)], GEOMETRY).some((r) => {
+    const px = x * SCALE;
+    const py = (y - GEOMETRY.band.y) * SCALE;
+    return px >= r.x && px <= r.x + r.width && py >= r.y && py <= r.y + r.height;
+  });
+  const frame = {
+    kind: 'rect', rounded: false, roundness: 0, strokeStyle: '#000', strokeWidth: 2, fillColor: null,
+  } satisfies LabelNodeData;
+
+  it('leaves what an unfilled frame surrounds to the dither', () => {
+    const middle = [pose.x + pose.width / 2, pose.y + pose.height / 2] as const;
+    expect(covers(frame, ...middle)).toBe(false);
+    expect(covers({ ...frame, fillColor: '#000' }, ...middle)).toBe(true);
+    for (const x of [pose.x, pose.x + pose.width]) expect(covers(frame, x, middle[1])).toBe(true);
+    for (const y of [pose.y, pose.y + pose.height]) expect(covers(frame, middle[0], y)).toBe(true);
+    expect(protectedRegions([node({ ...frame, strokeWidth: 0 })], GEOMETRY)).toEqual([]);
+  });
+
+  it('protects the turn of a rounded corner', () => {
+    const inward = 6 * (1 - Math.SQRT1_2);
+    for (const x of [pose.x + inward, pose.x + pose.width - inward]) {
+      for (const y of [pose.y + inward, pose.y + pose.height - inward]) {
+        expect(covers({ ...frame, rounded: true, roundness: 6 }, x, y)).toBe(true);
+      }
+    }
+  });
+
   it('follows the per-object flag either way', () => {
     expect(protectedRegions([node({ ...text, noDither: false })], GEOMETRY)).toEqual([]);
     expect(protectedRegions([node({ ...image, noDither: true })], GEOMETRY)).toHaveLength(1);
