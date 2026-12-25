@@ -270,6 +270,8 @@ Key weasel APIs used:
   own undo step. The resize behavior on `selectTool.resize` and the insert
   factory snap too, so the drag previews the size the release keeps; a drag
   that resizes several objects at once snaps only on release.
+  A 2D barcode keeps its shape, so when only one side is set (typed, matched,
+  or dragged) `resizedNodePose` lets that side decide.
   And the barcode is *drawn* onto the dot grid (`gridAligned`, grid origin at
   x = 0 and the printable band's top), because a symbol half a dot off the
   grid puts every edge at 50% coverage, which the threshold resolves

@@ -18,7 +18,7 @@ export function useAutosave(
   sceneVersion: number,
   config: LabelConfig,
 ): void {
-  const { tapeSize, autoLength, manualLength, cutMarks } = config;
+  const { tapeSize, autoLength, manualLength, placedMarks } = config;
   const { setTapeSize, setManualLength, setAutoLength, setCutMarks } = config;
 
   const restoredRef = useRef(false);
@@ -59,12 +59,12 @@ export function useAutosave(
           DOC_KEY,
           // labelLength persists the manual value: under auto-length the
           // length is derived from the scene, so it restores itself.
-          JSON.stringify({ tapeSize, autoLength, labelLength: manualLength, cutMarks, scene: scene.toJSON() }),
+          JSON.stringify({ tapeSize, autoLength, labelLength: manualLength, cutMarks: placedMarks, scene: scene.toJSON() }),
         );
       } catch {
         // Storage full (huge embedded images) or unavailable — skip this save.
       }
     }, 300);
     return () => clearTimeout(handle);
-  }, [scene, sceneVersion, tapeSize, autoLength, manualLength, cutMarks]);
+  }, [scene, sceneVersion, tapeSize, autoLength, manualLength, placedMarks]);
 }

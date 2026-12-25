@@ -65,6 +65,8 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
           });
         }
       }));
+      // Ids can repeat between sessions, so what was selected could name a new object.
+      selection.set([]);
       setTapeSize(result.tapeSize);
       setAutoLength(result.autoLength);
       setManualLength(result.labelLength);
@@ -80,7 +82,7 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
         description: `"${file.name}" couldn't be parsed as a P-touch label file.`,
       });
     }
-  }, [scene, setTapeSize, setAutoLength, setManualLength, setCutMarks]);
+  }, [scene, selection, setTapeSize, setAutoLength, setManualLength, setCutMarks]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();

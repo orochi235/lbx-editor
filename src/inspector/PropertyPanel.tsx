@@ -6,6 +6,7 @@ import {
   type NodeId,
   type SelectionApi,
 } from '@weasel-js/core';
+import { Disabled } from '@weasel-js/ui/components/Disabled';
 import { PropertyField, PropertyList, PropertyNote, PropertySpan } from '@weasel-js/ui/components/Properties';
 import { Icon } from '@weasel-js/ui';
 import { icon } from '@/icons';
@@ -56,11 +57,17 @@ export function PropertyPanel({ scene, selection }: PropertyPanelProps) {
     );
   }
 
+  // The scene refuses an edit to a locked object, and with it the whole step.
+  const unlocked = selectedIds.filter((id) => !scene.isLocked(id));
+  const lockedCount = selectedIds.length - unlocked.length;
+
   if (selectedIds.length > 1) {
     return (
       <PropertyList pack="pairs">
-        <PropertyNote>{selectedIds.length} objects</PropertyNote>
-        <PoseFields scene={scene} ids={selectedIds} />
+        <PropertyNote>
+          {selectedIds.length} objects{lockedCount > 0 && `, ${lockedCount} locked`}
+        </PropertyNote>
+        <PoseFields scene={scene} ids={unlocked} />
       </PropertyList>
     );
   }
@@ -76,15 +83,17 @@ export function PropertyPanel({ scene, selection }: PropertyPanelProps) {
   return (
     <PropertyList pack="pairs">
       <PropertyNote>{KIND_NAMES[data.kind]}</PropertyNote>
-      <PoseFields scene={scene} ids={[nodeId]} />
-      {data.kind === 'text' && <TextFields data={data} update={(p) => update(data, p)} />}
-      {data.kind === 'rect' && <RectFields data={data} update={(p) => update(data, p)} />}
-      {data.kind === 'line' && <LineFields data={data} update={(p) => update(data, p)} />}
-      {data.kind === 'image' && <ImageInfo data={data} />}
-      {data.kind === 'barcode' && (
-        <BarcodeFields scene={scene} nodeId={nodeId} pose={node.pose} data={data} />
-      )}
-      <PrintOptions scene={scene} nodeId={nodeId} data={data} />
+      <Disabled when={lockedCount > 0} reason="Locked in Layers">
+        <PoseFields scene={scene} ids={[nodeId]} />
+        {data.kind === 'text' && <TextFields data={data} update={(p) => update(data, p)} />}
+        {data.kind === 'rect' && <RectFields data={data} update={(p) => update(data, p)} />}
+        {data.kind === 'line' && <LineFields data={data} update={(p) => update(data, p)} />}
+        {data.kind === 'image' && <ImageInfo data={data} />}
+        {data.kind === 'barcode' && (
+          <BarcodeFields scene={scene} nodeId={nodeId} pose={node.pose} data={data} />
+        )}
+        <PrintOptions scene={scene} nodeId={nodeId} data={data} />
+      </Disabled>
     </PropertyList>
   );
 }

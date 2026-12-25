@@ -138,11 +138,36 @@ export function tapeWidthMm(size: TapeSize): number {
 export const DEFAULT_TAPE: TapeSize = '12mm';
 export const DEFAULT_LABEL_LENGTH = 200; // pt, for fixed-length labels
 
+/** The least a line's box measures either way, so a flat one can still be
+ *  picked. A box no taller (or wider) holds a line straight along its middle. */
+export const MIN_LINE_BOX_PT = 0.5;
+
+/** The box and direction that stand for a line from `a` to `b`. */
+export function lineBetween(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): { pose: LabelPose; descending: boolean } {
+  const width = Math.max(Math.abs(b.x - a.x), MIN_LINE_BOX_PT);
+  const height = Math.max(Math.abs(b.y - a.y), MIN_LINE_BOX_PT);
+  return {
+    pose: { x: (a.x + b.x - width) / 2, y: (a.y + b.y - height) / 2, width, height },
+    descending: (b.x - a.x) * (b.y - a.y) >= 0,
+  };
+}
+
 /** The two endpoints of a line within its pose box, honoring its diagonal direction. */
 export function lineEndpoints(
   pose: { x: number; y: number; width: number; height: number },
   descending: boolean,
 ): [{ x: number; y: number }, { x: number; y: number }] {
+  if (pose.height <= MIN_LINE_BOX_PT) {
+    const y = pose.y + pose.height / 2;
+    return [{ x: pose.x, y }, { x: pose.x + pose.width, y }];
+  }
+  if (pose.width <= MIN_LINE_BOX_PT) {
+    const x = pose.x + pose.width / 2;
+    return [{ x, y: pose.y }, { x, y: pose.y + pose.height }];
+  }
   return descending
     ? [{ x: pose.x, y: pose.y }, { x: pose.x + pose.width, y: pose.y + pose.height }]
     : [{ x: pose.x, y: pose.y + pose.height }, { x: pose.x + pose.width, y: pose.y }];

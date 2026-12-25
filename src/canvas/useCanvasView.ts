@@ -57,9 +57,7 @@ export function useCanvasView({ scene, autoLength, paperWidth, paperHeight }: Ca
   // While a drag is in flight the label follows the gesture instead of the
   // committed scene. `displayLength` is for DRAWING ONLY — the committed
   // length the caller passes as `paperWidth` stays what export, print,
-  // autosave, cut-mark pruning and diagnostics see. That separation is
-  // load-bearing: a mid-drag shrink reaching the cut-mark pruning would
-  // destroy marks on a drag the user then abandoned.
+  // autosave, cut marks and diagnostics see.
   const getNodeIds = useCallback(() => [...scene.nodes.keys()].map(String), [scene]);
   const liveLength = useLiveLength({
     enabled: autoLength,

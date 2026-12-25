@@ -53,14 +53,14 @@ export function protectedRegions(
   const scale = geometry.dpi / 72;
   const regions: PixelRect[] = [];
   for (const node of nodes) {
-    const rect = protectedRect(node);
-    if (!rect) continue;
-    regions.push({
-      x: rect.x * scale,
-      y: (rect.y - geometry.band.y) * scale,
-      width: rect.width * scale,
-      height: rect.height * scale,
-    });
+    for (const rect of protectedRects(node)) {
+      regions.push({
+        x: rect.x * scale,
+        y: (rect.y - geometry.band.y) * scale,
+        width: rect.width * scale,
+        height: rect.height * scale,
+      });
+    }
   }
   return regions;
 }
@@ -73,22 +73,44 @@ export function isDitherProtected(data: LabelNodeData): boolean {
   return data.noDither ?? data.kind !== 'image';
 }
 
-function protectedRect(node: ProtectableNode): LabelPose | null {
+/** An unfilled rectangle's stroke, without what it frames: a photo inside
+ *  still needs the dither. Rounded corners turn in from the edges, so each
+ *  takes the square its curve fits in. */
+function frameRects(outer: LabelPose, stroke: number, radius: number): LabelPose[] {
+  const { x, y, width, height } = outer;
+  const right = x + width;
+  const bottom = y + height;
+  const corner = Math.min(radius + stroke / 2, width / 2, height / 2);
+  return [
+    { x, y, width, height: stroke },
+    { x, y: bottom - stroke, width, height: stroke },
+    { x, y, width: stroke, height },
+    { x: right - stroke, y, width: stroke, height },
+    ...(radius > 0
+      ? [x, right - corner].flatMap((left) =>
+          [y, bottom - corner].map((top) => ({ x: left, y: top, width: corner, height: corner })))
+      : []),
+  ];
+}
+
+function protectedRects(node: ProtectableNode): LabelPose[] {
   const { data, pose } = node;
   if (data.kind === 'barcode') {
     const symbol = barcodeSymbolOf(data);
     // The same rectangle the barcode *would* draw its background over — the
     // region is protected either way, since the bars need plain threshold
     // whether or not anything was masked under them.
-    return symbol.ok ? barcodeBackgroundRect(symbol, pose) : null;
+    return symbol.ok ? [barcodeBackgroundRect(symbol, pose)] : [];
   }
-  if (!isDitherProtected(data)) return null;
+  if (!isDitherProtected(data)) return [];
   // A stroke is centered on the pose edge, so half of it lies outside.
   const half = data.kind === 'rect' || data.kind === 'line' ? data.strokeWidth / 2 : 0;
-  return {
+  const outer = {
     x: pose.x - half,
     y: pose.y - half,
     width: pose.width + 2 * half,
     height: pose.height + 2 * half,
   };
+  if (data.kind !== 'rect' || data.fillColor) return [outer];
+  return data.strokeWidth > 0 ? frameRects(outer, data.strokeWidth, data.rounded ? data.roundness : 0) : [];
 }

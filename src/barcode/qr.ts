@@ -6,6 +6,10 @@
 import qrcode from 'qrcode-generator';
 import { uniformQuiet, type EncodeResult } from './types';
 
+// The library's own default keeps only each character's low byte, so "€" or
+// "日" would scan as some other character.
+qrcode.stringToBytes = (text) => [...new TextEncoder().encode(text)];
+
 /** .lbx records error correction as a percentage string. */
 const ECC: Record<string, 'L' | 'M' | 'Q' | 'H'> = {
   '7%': 'L', '15%': 'M', '25%': 'Q', '30%': 'H',

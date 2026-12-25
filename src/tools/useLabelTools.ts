@@ -12,7 +12,7 @@ import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
 import { TOOL_GROUPS, inGroup } from './toolGroups';
 import { labelInsertFactories } from './insertFactories';
 import type { PendingImage } from '@/images/imageInsert';
-import { snapNodePose } from '@/printhead/dotSnap';
+import { resizedNodePose } from '@/printhead/dotSnap';
 import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { icon } from '@/icons';
 
@@ -95,7 +95,7 @@ export function useLabelTools(
       if (ctx.draggedIds.length !== 1) return;
       const node = scene.get(asNodeId(ctx.draggedIds[0]!));
       if (node?.data.kind !== 'barcode') return;
-      return { pose: snapNodePose(node.data, proposed.pose, PRINT_DPI, proposed.anchor) };
+      return { pose: resizedNodePose(node.data, node.pose, proposed.pose, PRINT_DPI, proposed.anchor) };
     },
   }], [scene]);
 

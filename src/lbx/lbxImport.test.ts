@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
-import { buildLbx, TAPE, type BarcodeObject, type LabelConfig, type RectObject } from 'bil-lbx';
+import { buildLbx, TAPE, type BarcodeObject, type LabelConfig, type LineObject, type RectObject } from 'bil-lbx';
 import { importLbx } from './lbxImport';
 import { exportLbx } from './lbxExport';
+import { nodeToLbx } from './nodeToLbx';
 import { MIN_LABEL_LENGTH_PT } from '@/document/autoLength';
 import type { LabelBarcodeData, LabelNodeData, LabelPose } from '@/document/label';
 import { barcodeSymbolOf } from '@/document/barcodeSymbol';
@@ -462,5 +463,31 @@ describe('rectangles', () => {
   it('counts the objects a file has turned', async () => {
     expect((await importLbx(await file({}))).turned).toBe(0);
     expect((await importLbx(await file({ position: { x: 0, y: 4, width: 60, height: 40, angle: 90 } }))).turned).toBe(1);
+  });
+});
+
+describe('lines', () => {
+  // As P-touch writes them: the points are the line, the box is that and its pen.
+  it.each([
+    ['vertical', { x: 71.5, y: 2.9 }, { x: 71.5, y: 61.1 }],
+    ['horizontal', { x: 10, y: 20 }, { x: 90, y: 20 }],
+    ['rising', { x: 10, y: 40 }, { x: 90, y: 20 }],
+  ])('keeps a %s line where it was through an export', async (_, a, b) => {
+    const pen = { style: 'SOLID', widthX: 2, widthY: 2, color: '#000000' } as const;
+    const position = {
+      x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1,
+      width: Math.abs(a.x - b.x) + 2, height: Math.abs(a.y - b.y) + 2,
+    };
+    const imported = await importLbx(toArrayBuffer(await buildLbx({
+      paper: { width: TAPE['24mm'].width, format: TAPE['24mm'].format, height: 200, autoLength: false },
+      objects: [{ type: 'line', position, points: [a, b], pen }],
+    })));
+    const [{ data, pose }] = imported.nodes as [(typeof imported.nodes)[0]];
+    const out = nodeToLbx(data, pose) as LineObject;
+    for (const [i, p] of [a, b].entries()) {
+      expect(out.points[i]!.x).toBeCloseTo(p.x);
+      expect(out.points[i]!.y).toBeCloseTo(p.y);
+    }
+    for (const side of ['x', 'y', 'width', 'height'] as const) expect(out.position[side]).toBeCloseTo(position[side]);
   });
 });

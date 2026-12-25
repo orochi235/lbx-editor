@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import qrcode from 'qrcode-generator';
 import { encodeQr } from './qr';
 
 describe('encodeQr', () => {
@@ -49,5 +50,24 @@ describe('encodeQr', () => {
     expect(sym.ok).toBe(true);
     if (!sym.ok) return;
     expect(sym.text).toBe('https://example.com');
+  });
+});
+
+describe('text past Latin-1', () => {
+  it.each(['50 €', '日本', '“quoted”', '→', 'café'])('encodes %s as UTF-8', (text) => {
+    // The same bytes, spelled one character each, make the same symbol only
+    // when the text itself was encoded as those bytes.
+    const bytes = [...new TextEncoder().encode(text)];
+    const qr = qrcode(0, 'M');
+    const plain = qrcode.stringToBytes;
+    qrcode.stringToBytes = () => bytes;
+    try { qr.addData(text); } finally { qrcode.stringToBytes = plain; }
+    qr.make();
+    const sym = encodeQr(text, {});
+    if (!sym.ok || sym.kind !== '2d') throw new Error('expected a 2d symbol');
+    expect(sym.modules).toEqual(
+      Array.from({ length: qr.getModuleCount() }, (_, r) =>
+        Array.from({ length: qr.getModuleCount() }, (_, c) => qr.isDark(r, c))),
+    );
   });
 });

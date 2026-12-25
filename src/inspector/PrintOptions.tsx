@@ -8,10 +8,10 @@ import { PRINT_DPI } from '@/printhead/tapeMedia';
 type LabelScene = Scene<LabelNodeData, LabelLayer, LabelPose>;
 
 /** A stroke width as the node should store it: whole dots when it asks to
- *  snap, as given otherwise. */
+ *  snap, as given otherwise. No stroke stays none. */
 export function storedStrokeWidth(data: LabelNodeData, widthPt: number): number {
   const snaps = (data.kind === 'rect' || data.kind === 'line') && data.snapStroke;
-  return snaps ? snapToDots(widthPt, PRINT_DPI) : widthPt;
+  return snaps && widthPt > 0 ? snapToDots(widthPt, PRINT_DPI) : widthPt;
 }
 
 /** How an object meets the printhead: whether the dither touches it, and for
