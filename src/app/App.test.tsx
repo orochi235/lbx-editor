@@ -88,3 +88,63 @@ it('restores cut marks past the length a label starts at', async () => {
   await open([], { labelLength: 500, cutMarks: [100, 450] });
   expect(saved().cutMarks).toEqual([100, 450]);
 });
+
+it('saves cut marks the label is too short for now', async () => {
+  await open([], { cutMarks: [100, 450] });
+  expect(screen.queryByLabelText('Labels')).toHaveProperty('value', '2');
+  expect(saved().cutMarks).toEqual([100, 450]);
+});
+
+const barcode = (id: string, x: number) => ({
+  ...rect(id, x), pose: { x, y: 8, width: 25.2, height: 25.2 },
+  data: {
+    kind: 'barcode', protocol: 'QRCODE', data: 'hello', barWidth: 1, barRatio: '1:3', humanReadable: false,
+    humanReadableAlignment: 'CENTER', checkDigit: false, zeroFill: false, opaqueBackground: true,
+  },
+});
+
+const type = async (label: string, value: string) => {
+  const field = screen.getByLabelText(label);
+  fireEvent.focus(field);
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+  await settle();
+};
+
+const width = (id: string) => (saved().scene.nodes.find((n) => n.id === id) as unknown as { pose: { width: number } }).pose.width;
+
+it('sizes a 2D barcode by the side that was typed, in whole dots', async () => {
+  await open([barcode('a', 10)]);
+  press('a');
+  await settle(50);
+  await type('W', '40');
+  // 21 modules of 5 dots, at 0.4pt a dot.
+  expect(width('a')).toBeCloseTo(42);
+  // Three more versions up: 33 modules, of 3 dots each to stay near its size.
+  await type('Data', 'https://example.com/a/longer/address/than/before');
+  expect(width('a') / 33 / 0.4).toBeCloseTo(3);
+});
+
+it('edits what is unlocked, and nothing that is locked', async () => {
+  await open([rect('a', 10), { ...rect('b', 60), locked: true }]);
+  const rows = screen.getAllByRole('row');
+  // Frontmost first, so this is the locked one.
+  fireEvent.click(rows[0]!);
+  await settle(50);
+  expect(screen.getByLabelText<HTMLInputElement>('W').getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(rows[1]!, { ctrlKey: true });
+  await settle(50);
+  expect(screen.queryByText('2 objects, 1 locked')).not.toBeNull();
+  await type('W', '40');
+  expect([width('a'), width('b')]).toEqual([40, 30]);
+});
+
+it('forgets hidden cut marks once the label is cleared', async () => {
+  await open([rect('a', 10), rect('b', 400)], { autoLength: true, cutMarks: [100, 300] });
+  expect(saved().cutMarks).toEqual([100, 300]);
+  press('a');
+  fireEvent.keyDown(canvas(), { key: 'Delete', code: 'Delete' });
+  await settle();
+  expect(saved().scene.nodes).toEqual([]);
+  expect(saved().cutMarks).toEqual([]);
+});

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Scene } from '@weasel-js/core';
 import {
   TAPE_SIZES,
@@ -53,11 +53,17 @@ export function useLabelConfig(
 
   // Marks past the end of a shortened label don't cut. They're left out rather
   // than dropped, so a label made longer again, or restored a step at a time,
-  // still has them.
+  // still has them. Clearing the label drops them: what comes next is new.
   const cutMarks = useMemo(
     () => placedMarks.filter((x) => x > 0 && x < labelLength),
     [placedMarks, labelLength],
   );
+  const isEmpty = scene.nodes.size === 0;
+  const wasEmpty = useRef(isEmpty);
+  useEffect(() => {
+    if (isEmpty && !wasEmpty.current) setCutMarks(cutMarks);
+    wasEmpty.current = isEmpty;
+  }, [isEmpty, cutMarks]);
 
   // P-touch labels are landscape: tape width is the short dimension, so it is
   // the paper's height on the canvas.
@@ -67,7 +73,7 @@ export function useLabelConfig(
     tapeSize, setTapeSize,
     autoLength, setAutoLength, handleAutoLengthChange,
     manualLength, setManualLength,
-    cutMarks, setCutMarks, handleLabelsCountChange,
+    placedMarks, cutMarks, setCutMarks, handleLabelsCountChange,
     labelLength, paperHeight,
   };
 }
