@@ -385,9 +385,9 @@ Key weasel APIs used:
   so a selection sweep no longer refits at all. The live
   value reaches ONLY what's drawn — paper layer, printable clip, view fit,
   and the read-only Length readout —
-  never export, print, autosave, cut-mark pruning or diagnostics. That
-  separation is load-bearing: a mid-drag shrink reaching the cut-mark pruning
-  would delete marks on a drag the user then abandons.
+  never export, print, autosave, cut marks or diagnostics. Cut marks past the
+  end of the label are left out where they're read (`useLabelConfig.ts`), not
+  dropped, so a label made longer again still has them.
   The head stays pinned at x=0; only the tail moves. Leftward growth was built
   and removed — it can't coexist with the canvas's continuous refit, which
   anchors to the label's left edge and pushes the dragged object back.
