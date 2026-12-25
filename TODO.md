@@ -14,9 +14,9 @@ automated review)
 ## A print reads the document after it has awaited the printer
 
 `src/print/usePrintJob.ts:usePrintJob` runs the barcode preflight on click, then awaits
-`printer.queryMedia()` and `registerFonts()` before `renderForPrint` reads the scene, tape, length,
-and cut marks again. An edit made during those awaits prints something other than what was
-checked and clicked. Freezing a job descriptor at click (document revision, media geometry, cut
+`printer.queryMedia()` and `registerFonts()` before `renderForPrint` reads the scene again. Tape,
+length, and cut marks stay as they were at the click. An edit made during those awaits prints
+something other than what was checked and clicked, at the old length. Freezing a job descriptor at click (document revision, media geometry, cut
 marks, dither settings, and font resolution) would fix it, and would also give the code one place
 to separate preparing, sending, and the printer's uncertain reply. Inferred from the source; not
 reproduced against a printer. (filed 2026-11-15 from automated review)
