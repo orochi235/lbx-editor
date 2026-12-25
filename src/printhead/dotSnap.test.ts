@@ -116,6 +116,16 @@ describe('resizedNodePose', () => {
   });
 });
 
+it('takes a half-module barcode of 3 dots down to 2, whatever its length', () => {
+  for (let n = 1; n <= 20; n++) {
+    const half = { ...code128, protocol: 'CODE39' as const, data: 'A'.repeat(n), barRatio: '1:2.5' };
+    const symbol = barcodeSymbolOf(half);
+    if (!symbol.ok || symbol.kind !== '1d') throw new Error('did not encode');
+    const pose = { x: 0, y: 0, width: symbol.totalModules * 3 * DOT, height: 20 };
+    expect(dotsPerModule(half, snapNodePose(half, pose, DPI)), `${n}`).toBeCloseTo(2, 6);
+  }
+});
+
 it('gives half-module bars an even number of dots', () => {
   const half = { ...code128, protocol: 'CODE39' as const, data: 'ABC', barRatio: '1:2.5' };
   for (const width of [30, 60, 75, 100]) {

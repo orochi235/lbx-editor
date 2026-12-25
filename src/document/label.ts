@@ -155,14 +155,22 @@ export function lineBetween(
   };
 }
 
-/** `to`, for a line that was `from`, still level or upright if it was and only
- *  grew in proportion. */
-export function resizedLinePose(from: LabelPose, to: LabelPose): LabelPose {
-  const inProportion = Math.abs(to.width / from.width - to.height / from.height) < 1e-6;
-  if (!inProportion) return to;
-  if (from.height <= MIN_LINE_BOX_PT) return { ...to, y: from.y, height: from.height };
-  if (from.width <= MIN_LINE_BOX_PT) return { ...to, x: from.x, width: from.width };
-  return to;
+/** A level or upright line resized along itself, from the end `anchor` holds to
+ *  the pointer; null for any other line, or a drag from its side. */
+export function straightLinePose(
+  from: LabelPose,
+  anchor: { x: 'min' | 'max' | 'free'; y: 'min' | 'max' | 'free' },
+  pointer: { x: number; y: number },
+): LabelPose | null {
+  if (from.height <= MIN_LINE_BOX_PT && anchor.x !== 'free') {
+    const held = anchor.x === 'min' ? from.x : from.x + from.width;
+    return { ...from, x: Math.min(held, pointer.x), width: Math.abs(pointer.x - held) };
+  }
+  if (from.width <= MIN_LINE_BOX_PT && anchor.y !== 'free') {
+    const held = anchor.y === 'min' ? from.y : from.y + from.height;
+    return { ...from, y: Math.min(held, pointer.y), height: Math.abs(pointer.y - held) };
+  }
+  return null;
 }
 
 /** The two endpoints of a line within its pose box, honoring its diagonal direction. */

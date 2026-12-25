@@ -8,7 +8,7 @@ import {
 } from '@weasel-js/core';
 import { useImageTool, useLineTool, useRectTool } from '@weasel-js/editing';
 import { useTextTool } from '@weasel-js/text-tools';
-import { resizedLinePose, type LabelLayer, type LabelNodeData, type LabelPose } from '@/document/label';
+import { straightLinePose, type LabelLayer, type LabelNodeData, type LabelPose } from '@/document/label';
 import { TOOL_GROUPS, inGroup } from './toolGroups';
 import { labelInsertFactories } from './insertFactories';
 import type { PendingImage } from '@/images/imageInsert';
@@ -94,7 +94,12 @@ export function useLabelTools(
     onMove: (ctx, proposed) => {
       if (ctx.draggedIds.length !== 1) return;
       const node = scene.get(asNodeId(ctx.draggedIds[0]!));
-      if (node?.data.kind === 'line') return { pose: resizedLinePose(node.pose, proposed.pose) };
+      // Shift keeps the box's shape, which a line half a point tall has none of.
+      if (node?.data.kind === 'line' && proposed.aspect) {
+        const { worldX: x, worldY: y } = ctx.pointer;
+        const pose = straightLinePose(node.pose, proposed.anchor, { x, y });
+        return pose ? { pose } : undefined;
+      }
       if (node?.data.kind !== 'barcode') return;
       return { pose: resizedNodePose(node.data, node.pose, proposed.pose, PRINT_DPI, proposed.anchor) };
     },
