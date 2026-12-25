@@ -15,7 +15,8 @@ Standalone Vite + React app consuming:
   Things weasel 1.x changed that this app depends on:
   - **A bare `<SceneCanvas>` only renders.** Picking, moving, resizing, undo
     and the zoom keys come from `features` presets; this app names `view`,
-    `pick`, `move`, `resize`, `edit` and `arrange` (z-order, shown as the
+    `pick`, `move`, `resize`, the parts of `edit` it can honor (no `group`,
+    which .lbx has no form for, and no `style`) and `arrange` (z-order, shown as the
     kit's public `<ActionBar group="reorder">` in the Arrange panel — app
     buttons calling the actions directly would need the `@experimental`
     registry API; `arrange`'s flip leaves rect poses untouched). Leave out `rotate` (labels don't

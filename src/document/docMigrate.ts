@@ -15,15 +15,50 @@
  */
 import type { LabelNodeData } from './label';
 
-/** The shape `scene.loadState` takes, as far as this needs to know it.
- *  `nodes` is readonly to match weasel's `SerializedScene` — the array isn't
- *  reordered here, only the `data` objects inside it are filled in. */
+interface PersistedNode {
+  id?: string;
+  kind?: string;
+  parent?: string;
+  pose?: unknown;
+  data?: unknown;
+}
+
+/** The shape `scene.loadState` takes, as far as this needs to know it. */
 interface PersistedScene {
-  nodes?: readonly { data?: unknown }[];
+  version?: number;
+  nodes?: readonly PersistedNode[];
+}
+
+const isGroup = (node: PersistedNode) => node.kind === 'group' || node.kind === 'container';
+
+/**
+ * The nodes with every group taken apart, its children where they stood.
+ *
+ * Ctrl+G once made groups, which nothing here can draw a control for or write
+ * to .lbx. Version 3 keeps a child's pose relative to its group; earlier
+ * versions keep it on the label.
+ */
+function ungroup(nodes: readonly PersistedNode[], version: number): PersistedNode[] {
+  if (!nodes.some(isGroup)) return [...nodes];
+  const childrenOf = new Map<string | undefined, PersistedNode[]>();
+  for (const node of nodes) childrenOf.set(node.parent, [...(childrenOf.get(node.parent) ?? []), node]);
+  const local = version >= 3;
+  const flatten = (node: PersistedNode, dx: number, dy: number): PersistedNode[] => {
+    const pose = node.pose as { x: number; y: number };
+    const x = pose.x + dx;
+    const y = pose.y + dy;
+    if (isGroup(node)) {
+      return (childrenOf.get(node.id) ?? []).flatMap((child) => flatten(child, local ? x : 0, local ? y : 0));
+    }
+    const { parent: _, ...root } = node;
+    return [{ ...root, pose: { ...pose, x, y } }];
+  };
+  return (childrenOf.get(undefined) ?? []).flatMap((node) => flatten(node, 0, 0));
 }
 
 /**
- * Fill in fields added after a document may have been saved.
+ * Fill in fields added after a document may have been saved, and take apart
+ * the groups it may hold.
  *
  * Mutates and returns `state` — it has just come out of `JSON.parse` and has
  * no other owner.
@@ -34,6 +69,7 @@ interface PersistedScene {
  * comes back transparent prints artwork through its own spaces.
  */
 export function migratePersistedScene<T extends PersistedScene>(state: T): T {
+  if (state.nodes) state.nodes = ungroup(state.nodes, state.version ?? 3);
   for (const node of state.nodes ?? []) {
     const data = node.data as Partial<LabelNodeData> | undefined;
     if (data?.kind !== 'barcode') continue;

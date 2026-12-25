@@ -37,11 +37,18 @@ import { useDocumentChecks } from '@/checks/useDocumentChecks';
 import { usePrintPreview } from '@/print/usePrintPreview';
 import { usePrintJob } from '@/print/usePrintJob';
 import { useLabelTools } from '@/tools/useLabelTools';
+import { SceneClipboard } from '@/tools/SceneClipboard';
 import { useImagePicker } from '@/images/useImagePicker';
 import { useLabelFiles } from '@/lbx/useLabelFiles';
 import './app.css';
 
-const FEATURES = [presets.view, presets.pick, presets.move, presets.resize, presets.edit, presets.arrange];
+// `presets.edit` less grouping, which .lbx has no form for, and the styling
+// actions, which write fields this app's nodes don't have.
+const FEATURES = [
+  presets.view, presets.pick, presets.move, presets.resize, presets.arrange,
+  presets.escape, presets.contextMenu, presets.selectAll, presets.duplicate, presets.delete, presets.nudge,
+  presets.clipboard,
+];
 
 export function App() {
   // Declared up here because the label length derives from the scene contents
@@ -213,7 +220,9 @@ export function App() {
                     onViewChange={setView}
                     helpersRef={helpersRef}
                     layers={layers}
-                  />
+                  >
+                    <SceneClipboard scene={scene} selection={selection} />
+                  </SceneCanvas>
                 )}
                 {/* Dismissable, but the dismissal only holds while the label
                     is being edited: a blocked print clears them all, so the

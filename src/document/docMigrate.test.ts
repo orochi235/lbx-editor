@@ -55,3 +55,37 @@ describe('migratePersistedScene', () => {
     expect(() => migratePersistedScene({ nodes: [] })).not.toThrow();
   });
 });
+
+describe('groups in a saved document', () => {
+  const at = (x: number, y: number) => ({ x, y, width: 10, height: 10 });
+  const where = (state: { nodes: readonly { id: string; pose: { x: number; y: number }; parent?: string }[] }) =>
+    state.nodes.map((n) => [n.id, n.pose.x, n.pose.y, n.parent]);
+
+  it('comes apart where its children stood, in stacking order', () => {
+    const state = {
+      version: 3,
+      nodes: [
+        { id: 'under', kind: 'mark', pose: at(1, 1) },
+        { id: 'group', kind: 'group', pose: at(100, 50) },
+        { id: 'over', kind: 'mark', pose: at(2, 2) },
+        { id: 'a', kind: 'mark', parent: 'group', pose: at(5, 6) },
+        { id: 'inner', kind: 'group', parent: 'group', pose: at(20, 0) },
+        { id: 'b', kind: 'mark', parent: 'inner', pose: at(1, 1) },
+      ],
+    };
+    expect(where(migratePersistedScene(state))).toEqual([
+      ['under', 1, 1, undefined], ['a', 105, 56, undefined], ['b', 121, 51, undefined], ['over', 2, 2, undefined],
+    ]);
+  });
+
+  it.each([1, 2])('reads version %i, whose children are placed on the label', (version) => {
+    const state = {
+      version,
+      nodes: [
+        { id: 'group', kind: 'container', pose: at(100, 50) },
+        { id: 'a', kind: 'leaf', parent: 'group', pose: at(105, 56) },
+      ],
+    };
+    expect(where(migratePersistedScene(state))).toEqual([['a', 105, 56, undefined]]);
+  });
+});
