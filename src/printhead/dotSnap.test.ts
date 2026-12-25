@@ -100,8 +100,26 @@ describe('resizedNodePose', () => {
     expect(next.y).toBe(from.y);
   });
 
+  it('goes by the corner a drag holds, even level with where it began', () => {
+    const corner = { x: 'min', y: 'min' } as const;
+    const level = { ...from, width: from.width * 2 };
+    const upright = { ...from, height: from.height * 2 };
+    for (const to of [level, upright]) {
+      expect(resizedNodePose(qr, from, to, DPI, corner).width).toBeCloseTo(from.width, 9);
+    }
+    expect(resizedNodePose(qr, from, level, DPI, { x: 'min', y: 'free' }).width).toBeCloseTo(level.width, 9);
+  });
+
   it('fits inside a box given both sides', () => {
     const box = { ...from, width: 60, height: 40 };
     expect(resizedNodePose(qr, from, box, DPI)).toEqual(snapNodePose(qr, box, DPI));
   });
+});
+
+it('gives half-module bars an even number of dots', () => {
+  const half = { ...code128, protocol: 'CODE39' as const, data: 'ABC', barRatio: '1:2.5' };
+  for (const width of [30, 60, 75, 100]) {
+    const pose = snapNodePose(half, { x: 0, y: 0, width, height: 20 }, DPI);
+    expect(dotsPerModule(half, pose) % 2).toBeCloseTo(0, 9);
+  }
 });

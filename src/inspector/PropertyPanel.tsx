@@ -67,7 +67,9 @@ export function PropertyPanel({ scene, selection }: PropertyPanelProps) {
         <PropertyNote>
           {selectedIds.length} objects{lockedCount > 0 && `, ${lockedCount} locked`}
         </PropertyNote>
-        <PoseFields scene={scene} ids={unlocked} />
+        <Disabled when={unlocked.length === 0} reason="Locked in Layers">
+          <PoseFields scene={scene} ids={unlocked.length > 0 ? unlocked : selectedIds} />
+        </Disabled>
       </PropertyList>
     );
   }
