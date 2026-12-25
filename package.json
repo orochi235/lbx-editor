@@ -25,7 +25,7 @@
     "@weasel-js/ui": "2.1.0",
     "@weasel-js/ui-canvas": "2.1.0",
     "bil-lbx": "^0.3.1",
-    "fast-xml-parser": "^5.9.3",
+    "fast-xml-parser": "^5.12.2",
     "jszip": "^3.10.1",
     "obwat": "^0.3.1",
     "qrcode-generator": "^2.0.4",
@@ -37,11 +37,11 @@
     "@types/node": "^26.1.2",
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.6",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "bwip-js": "^4.11.2",
-    "jsdom": "^30.0.0",
-    "typescript": "^5.8.3",
-    "vite": "^8.4.4",
-    "vitest": "^4.1.12"
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
