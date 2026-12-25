@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 const files = () => renderHook(() => useLabelFiles({
-  scene, selection, config, paperWidth: 200, paperHeight: 60,
+  scene, selection, config,
 })).result.current;
 
 const open = () => files().handleImport(

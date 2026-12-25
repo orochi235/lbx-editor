@@ -118,10 +118,10 @@ export function App() {
 
   // The live ToolsApi that drives the palette, handed over by SceneCanvas.
   const [tools, setTools] = useState<ToolsApi | null>(null);
-  const { pendingImageRef, imageInputRef, handleImagePick } = useImagePicker(tools, paperWidth, paperHeight);
+  const { pendingImageRef, imageInputRef, handleImagePick } = useImagePicker(tools, autoLength ? Infinity : labelLength, paperHeight);
   const { toolsPatch, insertNodeFactories, resizeBehaviors } = useLabelTools(scene, pendingImageRef);
 
-  const files = useLabelFiles({ scene, selection, config, paperWidth, paperHeight });
+  const files = useLabelFiles({ scene, selection, config });
 
   // Pointer position in label points, for the status bar.
   const { cursor, handlePointerMove, handlePointerLeave } = useCanvasCursor(viewRef);
