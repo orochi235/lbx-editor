@@ -35,6 +35,10 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
   }, [scene, nodeId]);
   const update = (partial: Partial<BarcodeData>) => commit({ ...data, ...partial });
 
+  // A file pins the rows and columns its PDF417 was drawn with, which suit no
+  // other text.
+  const freeShape = data.pdf417 ? { pdf417: { ...data.pdf417, row: 'auto', column: 'auto' } } : {};
+
   const printability = barcodePrintabilityAt(data, pose, PRINT_DPI);
   const symbology = symbologyOf(data.protocol);
   // An imported file can carry a symbology we don't draw. Offer it as the
@@ -55,7 +59,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
         label="Symbology"
         value={data.protocol}
         options={protocolOptions}
-        onChange={(protocol) => update({ protocol })}
+        onChange={(protocol) => update({ protocol, ...freeShape })}
       />
       <PropertyField
         kind="string"
@@ -63,7 +67,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
         span
         label="Data"
         value={data.data}
-        onChange={(text) => update({ data: text })}
+        onChange={(text) => update({ data: text, ...freeShape })}
       />
 
       <PrintabilityMessage printability={printability} data={data.data} />
@@ -181,6 +185,11 @@ function PrintabilityMessage({ printability, data }: { printability: BarcodePrin
     <>
       {symbol.text !== data && (
         <PropertySpan className="prop-message">Encodes as {symbol.text}</PropertySpan>
+      )}
+      {state === 'barless' && (
+        <PropertySpan className="prop-message prop-message--error">
+          Its text leaves no room for bars. Printing is blocked until H grows or Human-readable is off.
+        </PropertySpan>
       )}
       {state === 'unrenderable' && (
         <PropertySpan className="prop-message prop-message--error">

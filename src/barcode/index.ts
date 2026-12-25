@@ -11,6 +11,7 @@ export {
   quietZonePt,
   HUMAN_READABLE_HEIGHT_PT,
   type Rect,
+  barHeightPt,
 } from './geometry';
 export {
   barcodeModuleDots,

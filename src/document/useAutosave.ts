@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Scene } from '@weasel-js/core';
+import { toast } from '@weasel-js/ui/components/Toast';
 import { TAPE_SIZES, type LabelLayer, type LabelNodeData, type LabelPose, type TapeSize } from './label';
 import { migratePersistedScene } from './docMigrate';
 import { bumpNodeIdCounter } from './nodeIds';
@@ -10,8 +11,8 @@ import { DOC_KEY, restoreAutosave } from './autosaveStore';
  * Restores the autosaved document once on mount (before the save effect ever
  * writes), then debounce-saves scene + tape config on every committed change.
  * A snapshot that fails to restore is set aside rather than deleted, and
- * saving stays off if it can't be; quota failures are skipped — persistence
- * must never take the editor down.
+ * saving stays off if it can't be. A save that fails, as when storage is full,
+ * says so once until one works again.
  */
 export function useAutosave(
   scene: Scene<LabelNodeData, LabelLayer, LabelPose>,
@@ -23,6 +24,7 @@ export function useAutosave(
 
   const restoredRef = useRef(false);
   const canSaveRef = useRef(true);
+  const failingRef = useRef(false);
   useEffect(() => {
     if (restoredRef.current) return;
     restoredRef.current = true;
@@ -53,7 +55,8 @@ export function useAutosave(
 
   useEffect(() => {
     if (!canSaveRef.current) return;
-    const handle = setTimeout(() => {
+    const save = () => {
+      window.removeEventListener('pagehide', save);
       try {
         localStorage.setItem(
           DOC_KEY,
@@ -61,10 +64,22 @@ export function useAutosave(
           // length is derived from the scene, so it restores itself.
           JSON.stringify({ tapeSize, autoLength, labelLength: manualLength, cutMarks: placedMarks, scene: scene.toJSON() }),
         );
+        failingRef.current = false;
       } catch {
-        // Storage full (huge embedded images) or unavailable — skip this save.
+        if (failingRef.current) return;
+        failingRef.current = true;
+        toast.warn('This label is no longer being saved', {
+          description: "It's too big for this browser's storage. Export it before you close or reload the page.",
+        });
       }
-    }, 300);
-    return () => clearTimeout(handle);
+    };
+    const handle = setTimeout(save, 300);
+    // A page on its way out won't wait for the timer. Only an unsaved edit is
+    // written then: an idle tab closing must not undo what another tab saved.
+    window.addEventListener('pagehide', save);
+    return () => {
+      clearTimeout(handle);
+      window.removeEventListener('pagehide', save);
+    };
   }, [scene, sceneVersion, tapeSize, autoLength, manualLength, placedMarks]);
 }

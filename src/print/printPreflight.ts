@@ -50,9 +50,9 @@ export function undersizedBarcodeMessage(count: number): string | null {
   if (count <= 0) return null;
   const noun = count === 1 ? '1 barcode' : `${count} barcodes`;
   return (
-    `This label has ${noun} scaled too small to print — the bars are narrower ` +
-    `than a single printer dot, so they'd merge into a smear instead of a ` +
-    `readable symbol. Make them wider, then print again.`
+    `This label has ${noun} scaled too small to print — the bars are smaller ` +
+    `than a single printer dot, so they'd merge into a smear or not appear at ` +
+    `all. Make them larger, then print again.`
   );
 }
 
@@ -67,7 +67,7 @@ export function barcodeProblemIn(
     if (data.kind !== 'barcode') continue;
     const { state } = barcodePrintabilityAt(data, pose, dpi);
     if (state === 'unencodable') unencodable++;
-    else if (state === 'unrenderable') undersized++;
+    else if (state === 'unrenderable' || state === 'barless') undersized++;
   }
   return unrenderableBarcodeMessage(unencodable) ?? undersizedBarcodeMessage(undersized);
 }

@@ -1,4 +1,4 @@
-import { useMemo, type RefObject } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import {
   asNodeId,
   defineTool,
@@ -90,14 +90,17 @@ export function useLabelTools(
 
   // Barcodes resize in whole printer dots per module, live during the drag. A
   // drag of several scales one box around them all, so each is snapped on release.
+  const pressedAt = useRef<{ worldX: number; worldY: number } | null>(null);
   const resizeBehaviors = useMemo<BoundsConstraint<LabelPose>[]>(() => [{
+    onStart: (ctx) => { pressedAt.current = { ...ctx.pointer }; },
     onMove: (ctx, proposed) => {
       if (ctx.draggedIds.length !== 1) return;
       const node = scene.get(asNodeId(ctx.draggedIds[0]!));
       // Shift keeps the box's shape, which a line half a point tall has none of.
       if (node?.data.kind === 'line' && proposed.aspect) {
-        const { worldX: x, worldY: y } = ctx.pointer;
-        const pose = straightLinePose(node.pose, proposed.anchor, { x, y });
+        const { worldX: x, worldY: y } = pressedAt.current ?? ctx.pointer;
+        const by = { x: ctx.pointer.worldX - x, y: ctx.pointer.worldY - y };
+        const pose = straightLinePose(node.pose, proposed.anchor, by);
         return pose ? { pose } : undefined;
       }
       if (node?.data.kind !== 'barcode') return;

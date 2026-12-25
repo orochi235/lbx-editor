@@ -11,6 +11,7 @@
  * `toWeaselVerticalAlign`).
  */
 import { registerFont, registerCanvasFont } from '@weasel-js/core';
+import { glyphGeneration, subscribeGlyphReady } from '@weasel-js/font';
 import type { LabelTextData } from '@/document/label';
 import { registerCustomFonts } from './customFonts';
 
@@ -135,6 +136,31 @@ export function canvasFontsInUse(families: Iterable<string>): string[] {
 export function markFamilyRegistered(family: string): void {
   registered.add(family);
   canvasFamilies.delete(family);
+  familyChanges++;
+  familyListeners.forEach((notify) => notify());
+}
+
+let familyChanges = 0;
+const familyListeners = new Set<() => void>();
+
+/** Calls back once text may measure or draw differently: a font has loaded, or
+ *  a family now has its own. Later than the change itself, which measuring text
+ *  in the middle of a render can make. */
+export function subscribeFonts(onChange: () => void): () => void {
+  let live = true;
+  const later = () => queueMicrotask(() => { if (live) onChange(); });
+  const stop = subscribeGlyphReady(later);
+  familyListeners.add(later);
+  return () => {
+    live = false;
+    stop();
+    familyListeners.delete(later);
+  };
+}
+
+/** Grows with every change `subscribeFonts` tells of. */
+export function fontVersion(): number {
+  return glyphGeneration() + familyChanges;
 }
 
 /** .lbx horizontal alignment → weasel text align. weasel's `justify` spreads

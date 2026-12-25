@@ -60,6 +60,11 @@ export function barcodeModulePt(
   );
 }
 
+/** How tall a 1D barcode's bars are, above any text they leave room for. */
+export function barHeightPt(height: number, humanReadable: boolean): number {
+  return humanReadable ? Math.max(0, height - HUMAN_READABLE_HEIGHT_PT) : height;
+}
+
 export function barcodeRects(
   symbol: BarcodeSymbol,
   pose: { x: number; y: number; width: number; height: number },
@@ -91,9 +96,7 @@ export function barcodeRects(
     return rects;
   }
 
-  const barsHeight = humanReadable
-    ? Math.max(0, pose.height - HUMAN_READABLE_HEIGHT_PT)
-    : pose.height;
+  const barsHeight = barHeightPt(pose.height, humanReadable);
   return symbol.bars.map((bar) => ({
     x: pose.x + bar.x * module,
     y: pose.y,

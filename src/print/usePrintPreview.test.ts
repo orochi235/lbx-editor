@@ -8,9 +8,11 @@ const ready = vi.hoisted(() => ({ image: new Set<() => void>(), glyph: new Set<(
 const subscribeTo = (set: Set<() => void>) => (fn: () => void) => { set.add(fn); return () => set.delete(fn); };
 
 vi.mock('@weasel-js/core', () => ({ subscribeImageReady: (fn: () => void) => subscribeTo(ready.image)(fn) }));
-vi.mock('@weasel-js/font', () => ({ subscribeGlyphReady: (fn: () => void) => subscribeTo(ready.glyph)(fn) }));
 vi.mock('obwat', () => ({ ditherToMask: () => new Uint8Array(4) }));
-vi.mock('@/fonts/fonts', () => ({ registerFonts: async () => {} }));
+vi.mock('@/fonts/fonts', () => ({
+  registerFonts: async () => {},
+  subscribeFonts: (fn: () => void) => subscribeTo(ready.glyph)(fn),
+}));
 vi.mock('./printPreview', () => ({ maskToRgba: () => new Uint8ClampedArray(4) }));
 vi.mock('./printRender', () => ({ renderForPrint: vi.fn(() => ({ rgba: { width: 1, height: 1 }, protect: null })) }));
 

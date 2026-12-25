@@ -2,10 +2,10 @@
 
 Known problems, not yet fixed.
 
-## A failed autosave is invisible
+## A failed autosave is easy to miss
 
-`src/document/useAutosave.ts:useAutosave` skips a save that throws (storage full from large embedded images,
-or storage disabled) without telling anyone, and when a snapshot fails to restore it is set aside
+`src/document/useAutosave.ts:useAutosave` says a save has failed (storage full from large embedded images,
+or storage disabled) only in a passing notice, and when a snapshot fails to restore it is set aside
 under `lbx-editor.doc.unreadable` with no way to get it back from the UI. The editor needs a
 persistent "not saved" state, with export and retry, and a way to recover or download a set-aside
 snapshot. That is UI work with choices to make about where it shows. (filed 2026-11-15 from
