@@ -55,6 +55,17 @@ export function byteCompaction(data: string): number[] {
   return out;
 }
 
+/** Codewords that say the bytes after them are UTF-8 (ECI 26). Without them a
+ *  reader takes the bytes for Latin-1. */
+const UTF8_ECI = [927, 26];
+
+/** The codewords for a payload. Plain ASCII means the same either way, so it
+ *  goes without the marker. */
+export function payloadCodewords(data: string): number[] {
+  const ascii = [...data].every((ch) => ch.codePointAt(0)! < 128);
+  return [...(ascii ? [] : UTF8_ECI), ...byteCompaction(data)];
+}
+
 /**
  * ECC codewords for a data length, per the standard's recommended error
  * correction level: level 2 up to 40 codewords, 3 to 160, 4 to 320, 5 beyond.
