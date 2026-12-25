@@ -19,6 +19,7 @@ import {
 } from '@/barcode';
 import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import { substituteFontFamily, toWeaselAlign, toWeaselVerticalAlign } from '@/fonts/fonts';
+import { labelTextStyle } from '@/fonts/labelText';
 import { imageDataUri } from '@/images/imageUtils';
 import { gridAligned, type DotGrid } from '@/printhead/dotSnap';
 import { lineEndpoints, type LabelLayer, type LabelNode, type LabelNodeData, type LabelPose } from '@/document/label';
@@ -48,13 +49,7 @@ export function drawLabelNode(
         x,
         y,
         data.text,
-        {
-          fontFamily: substituteFontFamily(data.fontFamily),
-          fontSize: data.fontSize,
-          fontWeight: data.fontWeight,
-          fontStyle: data.italic ? 'italic' : 'normal',
-          align: toWeaselAlign(data.horizontalAlignment),
-        },
+        labelTextStyle(data),
         width,   // maxWidth: word-wrap at the box
         height,  // box height for verticalAlign
         toWeaselVerticalAlign(data.verticalAlignment),

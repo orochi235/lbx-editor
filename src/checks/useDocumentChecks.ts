@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import type { NodeId, Scene, View } from '@weasel-js/core';
 import type { LabelLayer, LabelNodeData, LabelPose, TapeSize } from '@/document/label';
+import { useFontVersion } from '@/fonts/labelText';
 import { mediaFor } from '@/printhead/tapeMedia';
 import { checkDocument, type CheckedNode, type Diagnostic } from './diagnostics';
 
@@ -28,6 +29,7 @@ const diagnosticKey = (d: Diagnostic) => `${d.nodeId}:${d.code}`;
 export function useDocumentChecks({
   enabled, scene, sceneVersion, tapeSize, labelLength, printableBand, view, canvasSize, canvasContainerRef,
 }: DocumentChecksArgs) {
+  const fontVersion = useFontVersion();
   const diagnostics = useMemo(() => {
     if (!enabled) return [];
     const media = mediaFor(tapeSize);
@@ -40,9 +42,9 @@ export function useDocumentChecks({
       band: printableBand,
       dpi: media.dpi,
     });
-    // sceneVersion is the commit signal — scene mutates in place.
+    // The versions are the change signals: scene and fonts mutate in place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, scene, sceneVersion, tapeSize, labelLength, printableBand]);
+  }, [enabled, scene, sceneVersion, fontVersion, tapeSize, labelLength, printableBand]);
 
   // Dismissed findings, keyed by node and check. Dismissal is per *problem*,
   // not per callout: fixing an object and breaking it again re-raises it,

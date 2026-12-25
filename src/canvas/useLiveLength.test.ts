@@ -46,11 +46,13 @@ function stubHelpers(boxes: Record<string, Box>) {
   };
 }
 
+const occupied = (_: string, box: { x: number; y: number; width: number; height: number }) => box;
+
 describe('useLiveLength', () => {
   it('reports no length until a gesture is in flight', () => {
     const helpers = stubHelpers({ a: { x: 10, width: 30 } });
     const { result } = renderHook(() =>
-      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], helpersRef: helpers.ref }),
+      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], occupied, helpersRef: helpers.ref }),
     );
     expect(result.current).toBeNull();
     expect(helpers.subscribed).toBe(true);
@@ -60,7 +62,7 @@ describe('useLiveLength', () => {
     const boxes = { a: { x: 10, width: 30 } };
     const helpers = stubHelpers(boxes);
     const { result } = renderHook(() =>
-      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], helpersRef: helpers.ref }),
+      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], occupied, helpersRef: helpers.ref }),
     );
 
     boxes.a.x = 10;
@@ -84,7 +86,7 @@ describe('useLiveLength', () => {
     // `getEffectiveBounds` can't see it. `getGestureBounds` folds it in.
     const helpers = stubHelpers({ a: { x: 10, width: 30 } });
     const { result } = renderHook(() =>
-      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], helpersRef: helpers.ref }),
+      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], occupied, helpersRef: helpers.ref }),
     );
 
     act(() => helpers.pump({ x: 100, width: 45 }));
@@ -99,7 +101,7 @@ describe('useLiveLength', () => {
         enabled: true,
         ready: true,
         getNodeIds: () => ['a', 'b'],
-        helpersRef: helpers.ref,
+        occupied, helpersRef: helpers.ref,
       }),
     );
 
@@ -119,7 +121,7 @@ describe('useLiveLength', () => {
         enabled: true,
         ready: true,
         getNodeIds: () => ['a', 'b'],
-        helpersRef: helpers.ref,
+        occupied, helpersRef: helpers.ref,
       }),
     );
 
@@ -133,7 +135,7 @@ describe('useLiveLength', () => {
   it('clears the length when the gesture ends', () => {
     const helpers = stubHelpers({ a: { x: 10, width: 30 } });
     const { result } = renderHook(() =>
-      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], helpersRef: helpers.ref }),
+      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], occupied, helpersRef: helpers.ref }),
     );
 
     act(() => helpers.pump({ x: 10, width: 30 }));
@@ -149,7 +151,7 @@ describe('useLiveLength', () => {
     // no gesture bounds for it and the label must not react to the sweep.
     const helpers = stubHelpers({ a: { x: 10, width: 30 } });
     const { result } = renderHook(() =>
-      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], helpersRef: helpers.ref }),
+      useLiveLength({ enabled: true, ready: true, getNodeIds: () => ['a'], occupied, helpersRef: helpers.ref }),
     );
 
     act(() => helpers.pump(null));
@@ -163,7 +165,7 @@ describe('useLiveLength', () => {
         enabled: false,
         ready: true,
         getNodeIds: () => ['a'],
-        helpersRef: helpers.ref,
+        occupied, helpersRef: helpers.ref,
       }),
     );
 
@@ -180,7 +182,7 @@ describe('useLiveLength', () => {
     const ref: { current: LiveGestureLookup | null } = { current: null };
     const { result, rerender } = renderHook(
       ({ ready }: { ready: boolean }) =>
-        useLiveLength({ enabled: true, ready, getNodeIds: () => ['a'], helpersRef: ref }),
+        useLiveLength({ enabled: true, ready, getNodeIds: () => ['a'], occupied, helpersRef: ref }),
       { initialProps: { ready: false } },
     );
 
@@ -193,4 +195,13 @@ describe('useLiveLength', () => {
     act(() => helpers.pump({ x: 10, width: 30 }));
     expect(result.current).toBe(40 + LENGTH_MARGIN_PT);
   });
+});
+
+it('fits the box an object takes up, not only its own', () => {
+  const helpers = stubHelpers({ a: { x: 10, width: 30 } });
+  const { result } = renderHook(() => useLiveLength({
+    enabled: true, ready: true, getNodeIds: () => ['a'], helpersRef: helpers.ref, occupied: (_, b) => ({ ...b, width: 90 }),
+  }));
+  act(() => helpers.pump({ x: 10, width: 30 }));
+  expect(result.current).toBe(100 + LENGTH_MARGIN_PT);
 });

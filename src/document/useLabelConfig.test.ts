@@ -13,7 +13,7 @@ const rect = (id: string, x: number) => ({
 function setUp() {
   const scene = createScene<LabelNodeData, LabelLayer, LabelPose>({ systemLayers: [{ id: 'objects' }] });
   scene.add(rect('a', 400));
-  const { result, rerender } = renderHook(() => useLabelConfig(scene, scene.getVersion()));
+  const { result, rerender } = renderHook(() => useLabelConfig(scene, scene.getVersion(), (_, pose) => pose));
   const edit = (change: () => void) => { act(change); rerender(); };
   edit(() => { result.current.setAutoLength(true); result.current.setCutMarks([100, 300]); });
   expect(result.current.cutMarks).toEqual([100, 300]);
@@ -32,4 +32,12 @@ it('starts a new label without the last one’s hidden cut marks', () => {
   const { scene, result, edit } = setUp();
   edit(() => scene.add(rect('b', 400)));
   expect(result.current.placedMarks).toEqual([]);
+});
+
+it('fits an automatic length to the box an object takes up', () => {
+  const scene = createScene<LabelNodeData, LabelLayer, LabelPose>({ systemLayers: [{ id: 'objects' }] });
+  scene.add(rect('a', 10));
+  const { result } = renderHook(() => useLabelConfig(scene, 0, (_, pose) => ({ ...pose, width: 500 })));
+  act(() => result.current.setAutoLength(true));
+  expect(result.current.labelLength).toBeGreaterThan(500);
 });

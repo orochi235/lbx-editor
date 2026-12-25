@@ -30,6 +30,7 @@ import { useAutosave } from '@/document/useAutosave';
 import { useCanvasView } from '@/canvas/useCanvasView';
 import { useCanvasLayers } from '@/canvas/useCanvasLayers';
 import { useEditorPrefs } from '@/prefs/useEditorPrefs';
+import { useOccupiedBox } from '@/fonts/labelText';
 import { printableBandFor } from '@/printhead/tapeMedia';
 import { usePrinterSession } from '@/printer/usePrinterSession';
 import { useCassetteColors } from '@/printer/useCassetteColors';
@@ -66,7 +67,7 @@ export function App() {
   usePositiveBoxes(scene);
   useWholeDotBarcodes(scene);
 
-  const config = useLabelConfig(scene, sceneVersion);
+  const config = useLabelConfig(scene, sceneVersion, useOccupiedBox());
   const {
     tapeSize, setTapeSize, autoLength, handleAutoLengthChange, setManualLength,
     cutMarks, handleLabelsCountChange, labelLength, paperHeight,
@@ -118,7 +119,7 @@ export function App() {
 
   // The live ToolsApi that drives the palette, handed over by SceneCanvas.
   const [tools, setTools] = useState<ToolsApi | null>(null);
-  const { pendingImageRef, imageInputRef, handleImagePick } = useImagePicker(tools, autoLength ? Infinity : labelLength, paperHeight);
+  const { pendingImageRef, imageInputRef, handleImagePick } = useImagePicker(tools, autoLength ? Infinity : labelLength, printableBand.height);
   const { toolsPatch, insertNodeFactories, resizeBehaviors } = useLabelTools(scene, pendingImageRef);
 
   const files = useLabelFiles({ scene, selection, config });

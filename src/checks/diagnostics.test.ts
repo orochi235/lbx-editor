@@ -131,7 +131,9 @@ describe('clipping checks', () => {
 
   it('tolerates a hairline overhang from float error', () => {
     const flush = { x: 0, y: GEOMETRY.band.y - 0.005, width: 200, height: 51.2 };
-    expect(checkDocument([node('a', flush, RECT)], GEOMETRY)).toEqual([]);
+    // The Rectangle tool's own stroke, whose outer dot is let go.
+    const rect = { ...RECT, strokeWidth: 0.8 } as LabelNodeData;
+    expect(checkDocument([node('a', flush, rect)], GEOMETRY)).toEqual([]);
   });
 });
 
@@ -150,4 +152,11 @@ describe('checkDocument', () => {
     );
     expect(found.map((d) => d.nodeId)).toEqual(['a', 'b']);
   });
+});
+
+it('counts the half of a stroke that lies outside the shape', () => {
+  const edge = { x: 0, y: 8.4, width: 200, height: 51.2 };
+  const stroked = { ...RECT, strokeWidth: 4 } as LabelNodeData;
+  expect(checkDocument([node('a', edge, stroked)], GEOMETRY)).toMatchObject([{ code: 'clipped' }]);
+  expect(checkDocument([node('a', edge, { ...RECT, strokeWidth: 0 } as LabelNodeData)], GEOMETRY)).toEqual([]);
 });

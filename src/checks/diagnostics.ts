@@ -10,6 +10,8 @@
  * preference gating it live in useDocumentChecks and DiagnosticCallout.
  */
 import type { LabelNodeData, LabelPose } from '@/document/label';
+import { textInkBox } from '@/fonts/labelText';
+import { dotPt } from '@/printhead/dotSnap';
 import { barcodePrintabilityAt } from './barcodePrintability';
 
 export type DiagnosticSeverity = 'error' | 'warning';
@@ -108,6 +110,15 @@ function checkQrModel(node: CheckedNode): Diagnostic | null {
   };
 }
 
+/** What an object puts on the tape: a stroke lies half outside the shape it
+ *  outlines, and text covers its letters rather than its box. A border set on
+ *  the label's edge is common, so losing one dot of it goes unremarked. */
+function printedBox({ data, pose }: CheckedNode, dpi: number): LabelPose {
+  if (data.kind === 'text') return textInkBox(data, pose) ?? pose;
+  const half = data.kind === 'rect' || data.kind === 'line' ? Math.max(0, data.strokeWidth / 2 - dotPt(dpi)) : 0;
+  return { x: pose.x - half, y: pose.y - half, width: pose.width + 2 * half, height: pose.height + 2 * half };
+}
+
 /**
  * Anything sticking outside the printable area. The printhead can't reach the
  * tape's outer edges and nothing exists past the label's length, so whatever
@@ -115,7 +126,7 @@ function checkQrModel(node: CheckedNode): Diagnostic | null {
  * can still be mostly inside and lose an edge without it being obvious.
  */
 function checkClipping(node: CheckedNode, geometry: DocumentGeometry): Diagnostic | null {
-  const { pose } = node;
+  const pose = printedBox(node, geometry.dpi);
   const { band, labelLengthPt } = geometry;
   const over = {
     top: band.y - pose.y,
