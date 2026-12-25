@@ -155,20 +155,20 @@ export function lineBetween(
   };
 }
 
-/** A level or upright line resized along itself, from the end `anchor` holds to
- *  the pointer; null for any other line, or a drag from its side. */
+/** A level or upright line resized along itself: its free end, the one `anchor`
+ *  doesn't hold, moved `by`. Null for any other line, or a drag from its side. */
 export function straightLinePose(
   from: LabelPose,
   anchor: { x: 'min' | 'max' | 'free'; y: 'min' | 'max' | 'free' },
-  pointer: { x: number; y: number },
+  by: { x: number; y: number },
 ): LabelPose | null {
   if (from.height <= MIN_LINE_BOX_PT && anchor.x !== 'free') {
-    const held = anchor.x === 'min' ? from.x : from.x + from.width;
-    return { ...from, x: Math.min(held, pointer.x), width: Math.abs(pointer.x - held) };
+    const [held, free] = anchor.x === 'min' ? [from.x, from.x + from.width] : [from.x + from.width, from.x];
+    return { ...from, x: Math.min(held, free + by.x), width: Math.abs(free + by.x - held) };
   }
   if (from.width <= MIN_LINE_BOX_PT && anchor.y !== 'free') {
-    const held = anchor.y === 'min' ? from.y : from.y + from.height;
-    return { ...from, y: Math.min(held, pointer.y), height: Math.abs(pointer.y - held) };
+    const [held, free] = anchor.y === 'min' ? [from.y, from.y + from.height] : [from.y + from.height, from.y];
+    return { ...from, y: Math.min(held, free + by.y), height: Math.abs(free + by.y - held) };
   }
   return null;
 }

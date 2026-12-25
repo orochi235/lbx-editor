@@ -37,15 +37,15 @@ describe('a line under a drag', () => {
     expect(lineEndpoints({ x: 40, y: 20, width: 60, height: -10 }, true)).toEqual([{ x: 40, y: 20 }, { x: 100, y: 10 }]);
   });
 
-  it('runs from its held end to the pointer, level or upright', () => {
+  it('moves its free end along itself, level or upright', () => {
     const flat = lineBetween({ x: 10, y: 20 }, { x: 70, y: 20 }).pose;
-    const at = { x: 50, y: 33 };
-    expect(straightLinePose(flat, { x: 'min', y: 'min' }, at)).toEqual({ ...flat, width: 40 });
-    expect(straightLinePose(flat, { x: 'max', y: 'min' }, at)).toEqual({ ...flat, x: 50, width: 20 });
-    expect(straightLinePose(flat, { x: 'min', y: 'min' }, { x: 0, y: 0 })).toEqual({ ...flat, x: 0, width: 10 });
-    expect(straightLinePose(flat, { x: 'free', y: 'min' }, at)).toBeNull();
+    const by = { x: -20, y: 13 };
+    expect(straightLinePose(flat, { x: 'min', y: 'min' }, by)).toEqual({ ...flat, width: 40 });
+    expect(straightLinePose(flat, { x: 'max', y: 'min' }, by)).toEqual({ ...flat, x: -10, width: 80 });
+    expect(straightLinePose(flat, { x: 'min', y: 'min' }, { x: -70, y: 0 })).toEqual({ ...flat, x: 0, width: 10 });
+    expect(straightLinePose(flat, { x: 'free', y: 'min' }, by)).toBeNull();
     const upright = lineBetween({ x: 10, y: 20 }, { x: 10, y: 80 }).pose;
-    expect(straightLinePose(upright, { x: 'min', y: 'max' }, at)).toEqual({ ...upright, y: 33, height: 47 });
-    expect(straightLinePose({ x: 0, y: 0, width: 9, height: 9 }, { x: 'min', y: 'min' }, at)).toBeNull();
+    expect(straightLinePose(upright, { x: 'min', y: 'max' }, by)).toEqual({ ...upright, y: 33, height: 47 });
+    expect(straightLinePose({ x: 0, y: 0, width: 9, height: 9 }, { x: 'min', y: 'min' }, by)).toBeNull();
   });
 });

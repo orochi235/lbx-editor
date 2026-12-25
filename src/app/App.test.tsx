@@ -20,7 +20,7 @@ const rect = (id: string, x: number) => ({
 
 interface Saved {
   cutMarks: number[];
-  scene: { nodes: { id: string; kind: string; pose: { x: number; width: number; height: number } }[] };
+  scene: { nodes: { id: string; kind: string; pose: { x: number; width: number; height: number }; data: object }[] };
 }
 
 /** Waits for the autosaved document to pass `check`. */
@@ -151,26 +151,52 @@ const pointAt = async (clientX: number, clientY: number) => {
   return { x: x!, y: y! };
 };
 
+/** Drags between label points, one step at a time. */
+const dragThrough = async (points: [number, number][], keys: object = {}) => {
+  const a = await pointAt(0, 0);
+  const b = await pointAt(800, 600);
+  points.forEach(([x, y], i) => {
+    const at = {
+      pointerId: 1, button: 0, buttons: 1, ...keys,
+      clientX: (x - a.x) / (b.x - a.x) * 800, clientY: (y - a.y) / (b.y - a.y) * 600,
+    };
+    fireEvent[i === 0 ? 'pointerDown' : 'pointerMove'](canvas(), at);
+    if (i === points.length - 1) fireEvent.pointerUp(canvas(), { ...at, buttons: 0 });
+  });
+};
+
 it('stores the box covered by an object dragged through its own far edge', async () => {
   await open([rect('a', 90)]);
   await selectAll(1);
-  const a = await pointAt(0, 0);
-  const b = await pointAt(800, 600);
-  const drag = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y: number) => fireEvent[type](canvas(), {
-    pointerId: 1, button: 0, buttons: type === 'pointerUp' ? 0 : 1, shiftKey: false,
-    clientX: (x - a.x) / (b.x - a.x) * 800, clientY: (y - a.y) / (b.y - a.y) * 600,
-  });
   // The bottom right corner, carried up and to the left of the top left one.
-  drag('pointerDown', 120, 28);
-  drag('pointerMove', 100, 10);
-  drag('pointerMove', 60, 2);
-  drag('pointerUp', 60, 2);
+  await dragThrough([[120, 28], [100, 10], [60, 2]]);
   await expectSaved(({ scene }) => {
     const { x, width, height } = scene.nodes[0]!.pose;
     expect(x).toBeCloseTo(60, 0);
     expect(width).toBeCloseTo(30, 0);
     expect(height).toBeCloseTo(6, 0);
   });
+});
+
+it('lengthens a level line by as far as Shift drags its end, wherever it was pressed', async () => {
+  const line = { kind: 'line', strokeStyle: '#000000', strokeWidth: 1, descending: true };
+  await open([{ ...rect('a', 50), pose: { x: 50, y: 30, width: 60, height: 0.5 }, data: line }]);
+  await selectAll(1);
+  await dragThrough([[111, 30.5], [120, 33], [141, 34]], { shiftKey: true });
+  await expectSaved(({ scene }) => {
+    expect(scene.nodes[0]!.pose.width).toBeCloseTo(90, 0);
+    expect(scene.nodes[0]!.pose.height).toBe(0.5);
+  });
+});
+
+it('lets a PDF417 from a file take the shape its new text needs', async () => {
+  const pdf417 = { width: 0.8, row: '24', column: '1', eccLevel: '2' };
+  const node = barcode('a', 10);
+  await open([{ ...node, data: { ...node.data, protocol: 'PDF417', data: 'SHELF 42', pdf417 } }]);
+  await selectAll(1);
+  type('Data', 'SHELF 43');
+  await expectSaved(({ scene }) =>
+    expect(scene.nodes[0]!.data).toMatchObject({ data: 'SHELF 43', pdf417: { ...pdf417, row: 'auto', column: 'auto' } }));
 });
 
 it('holds the fields when everything selected is locked', async () => {

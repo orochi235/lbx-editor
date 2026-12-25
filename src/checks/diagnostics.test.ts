@@ -160,3 +160,18 @@ it('counts the half of a stroke that lies outside the shape', () => {
   expect(checkDocument([node('a', edge, stroked)], GEOMETRY)).toMatchObject([{ code: 'clipped' }]);
   expect(checkDocument([node('a', edge, { ...RECT, strokeWidth: 0 } as LabelNodeData)], GEOMETRY)).toEqual([]);
 });
+
+it('adds a straight line’s stroke across it, not to its ends', () => {
+  const line = { kind: 'line', strokeStyle: '#000000', strokeWidth: 4, descending: true } as const;
+  const level = { x: 0, y: 30, width: 200, height: 0.5 };
+  expect(checkDocument([node('a', level, line)], GEOMETRY)).toEqual([]);
+  expect(checkDocument([node('a', { ...level, y: 59 }, line)], GEOMETRY)).toMatchObject([{ code: 'clipped' }]);
+  const upright = { x: 50, y: 8.4, width: 0.5, height: 51.2 };
+  expect(checkDocument([node('a', upright, line)], GEOMETRY)).toEqual([]);
+});
+
+it('says when a barcode’s text leaves no room for bars', () => {
+  const flat = { ...SAFE, height: 8 };
+  expect(checkDocument([node('a', flat, { ...BARCODE, humanReadable: true })], GEOMETRY)).toMatchObject([{ severity: 'error' }]);
+  expect(checkDocument([node('a', flat, BARCODE)], GEOMETRY)).toEqual([]);
+});

@@ -6,10 +6,10 @@
  * barcode too fine for the printhead, an object sitting where the head can't
  * reach. The screen can't show these failures, so they need saying out loud.
  *
- * Pure: geometry in, findings out. The presentation (anchored callouts) and the
+ * Geometry in, findings out; text is measured in whatever font has loaded. The presentation (anchored callouts) and the
  * preference gating it live in useDocumentChecks and DiagnosticCallout.
  */
-import type { LabelNodeData, LabelPose } from '@/document/label';
+import { MIN_LINE_BOX_PT, type LabelNodeData, type LabelPose } from '@/document/label';
 import { textInkBox } from '@/fonts/labelText';
 import { dotPt } from '@/printhead/dotSnap';
 import { barcodePrintabilityAt } from './barcodePrintability';
@@ -51,6 +51,16 @@ function checkBarcode(node: CheckedNode, geometry: DocumentGeometry): Diagnostic
   // A barcode with no symbol shows on the canvas as a placeholder box, so only
   // size needs saying here.
   if (found.state === 'unencodable' || found.state === 'ok') return null;
+
+  if (found.state === 'barless') {
+    return {
+      nodeId: node.id,
+      severity: 'error',
+      code: 'barcode-unprintable',
+      title: 'Barcode has no bars',
+      detail: 'Its text takes up all of its height. Increase its height, or turn off Human-readable.',
+    };
+  }
 
   const { symbol, moduleDots } = found;
   const grow = symbol.kind === '2d' ? 'width and height' : 'width';
@@ -111,12 +121,14 @@ function checkQrModel(node: CheckedNode): Diagnostic | null {
 }
 
 /** What an object puts on the tape: a stroke lies half outside the shape it
- *  outlines, and text covers its letters rather than its box. A border set on
+ *  outlines, though not past the ends of a straight line, and text covers its letters rather than its box. A border set on
  *  the label's edge is common, so losing one dot of it goes unremarked. */
 function printedBox({ data, pose }: CheckedNode, dpi: number): LabelPose {
   if (data.kind === 'text') return textInkBox(data, pose) ?? pose;
   const half = data.kind === 'rect' || data.kind === 'line' ? Math.max(0, data.strokeWidth / 2 - dotPt(dpi)) : 0;
-  return { x: pose.x - half, y: pose.y - half, width: pose.width + 2 * half, height: pose.height + 2 * half };
+  const x = data.kind === 'line' && pose.height <= MIN_LINE_BOX_PT ? 0 : half;
+  const y = data.kind === 'line' && pose.width <= MIN_LINE_BOX_PT ? 0 : half;
+  return { x: pose.x - x, y: pose.y - y, width: pose.width + 2 * x, height: pose.height + 2 * y };
 }
 
 /**
