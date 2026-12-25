@@ -3,7 +3,8 @@ import type { NodeId, Scene } from '@weasel-js/core';
 import { PropertyField, PropertySpan } from '@weasel-js/ui/components/Properties';
 import type { BarcodeProtocol, QrEccLevel } from 'bil-lbx';
 import type { LabelNodeData, LabelLayer, LabelPose } from '@/document/label';
-import { DRAWN_PROTOCOLS, symbologyOf } from '@/barcode';
+import { DRAWN_PROTOCOLS, symbologyOf, type EncodeResult } from '@/barcode';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import { barcodePrintabilityAt, type BarcodePrintability } from '@/checks/barcodePrintability';
 import { PRINT_DPI } from '@/printhead/tapeMedia';
 
@@ -24,6 +25,9 @@ const ALIGN_OPTIONS = [
   { value: 'RIGHT', label: 'Right' },
 ] as const;
 
+const sameShape = (a: EncodeResult, b: EncodeResult) =>
+  a.ok && b.ok && a.kind === '2d' && b.kind === '2d' && a.cols === b.cols && a.rows === b.rows;
+
 export function BarcodeFields({ scene, nodeId, pose, data }: {
   scene: Scene<LabelNodeData, LabelLayer, LabelPose>;
   nodeId: NodeId;
@@ -35,9 +39,13 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
   }, [scene, nodeId]);
   const update = (partial: Partial<BarcodeData>) => commit({ ...data, ...partial });
 
-  // A file pins the rows and columns its PDF417 was drawn with, which suit no
-  // other text.
+  // A file pins the rows and columns its PDF417 was drawn with. They stay for
+  // as long as the text fits them; past that, any shape will do.
   const freeShape = data.pdf417 ? { pdf417: { ...data.pdf417, row: 'auto', column: 'auto' } } : {};
+  const editText = (text: string) => {
+    const kept = { ...data, data: text };
+    commit(sameShape(barcodeSymbolOf(data), barcodeSymbolOf(kept)) ? kept : { ...kept, ...freeShape });
+  };
 
   const printability = barcodePrintabilityAt(data, pose, PRINT_DPI);
   const symbology = symbologyOf(data.protocol);
@@ -67,7 +75,7 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
         span
         label="Data"
         value={data.data}
-        onChange={(text) => update({ data: text, ...freeShape })}
+        onChange={editText}
       />
 
       <PrintabilityMessage printability={printability} data={data.data} />

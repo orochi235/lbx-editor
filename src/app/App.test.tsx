@@ -189,14 +189,16 @@ it('lengthens a level line by as far as Shift drags its end, wherever it was pre
   });
 });
 
-it('lets a PDF417 from a file take the shape its new text needs', async () => {
-  const pdf417 = { width: 0.8, row: '24', column: '1', eccLevel: '2' };
+it('keeps the shape a file gave a PDF417 until its text outgrows it', async () => {
+  const pdf417 = { width: 1.2, row: '13', column: '2', eccLevel: 'auto' };
   const node = barcode('a', 10);
-  await open([{ ...node, data: { ...node.data, protocol: 'PDF417', data: 'SHELF 42', pdf417 } }]);
+  await open([{ ...node, data: { ...node.data, protocol: 'PDF417', data: 'PROBE-PDF417-SHAPE', pdf417 } }]);
   await selectAll(1);
-  type('Data', 'SHELF 43');
+  type('Data', 'PROBE-PDF417-SHAPF');
+  await expectSaved(({ scene }) => expect(scene.nodes[0]!.data).toMatchObject({ data: 'PROBE-PDF417-SHAPF', pdf417 }));
+  type('Data', 'x'.repeat(120));
   await expectSaved(({ scene }) =>
-    expect(scene.nodes[0]!.data).toMatchObject({ data: 'SHELF 43', pdf417: { ...pdf417, row: 'auto', column: 'auto' } }));
+    expect(scene.nodes[0]!.data).toMatchObject({ pdf417: { ...pdf417, row: 'auto', column: 'auto' } }));
 });
 
 it('holds the fields when everything selected is locked', async () => {
