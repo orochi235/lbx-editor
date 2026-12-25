@@ -26,6 +26,7 @@ const config = {
   setTapeSize: vi.fn(), setAutoLength: vi.fn(), setManualLength: vi.fn(), setCutMarks: vi.fn(),
 } as unknown as LabelConfig;
 
+const selection = { set: vi.fn() } as unknown as SelectionApi;
 let scene: Scene<LabelNodeData, LabelLayer, LabelPose>;
 
 beforeEach(() => {
@@ -35,7 +36,7 @@ beforeEach(() => {
 });
 
 const files = () => renderHook(() => useLabelFiles({
-  scene, selection: {} as SelectionApi, config, paperWidth: 200, paperHeight: 60,
+  scene, selection, config, paperWidth: 200, paperHeight: 60,
 })).result.current;
 
 const open = () => files().handleImport(
@@ -48,6 +49,8 @@ it('opens a file over a locked object', async () => {
   await open();
   expect([...scene.nodes.keys()]).toEqual(['new']);
   expect(config.setTapeSize).toHaveBeenCalledWith('12mm');
+  // An id from an earlier session can come back as another object's.
+  expect(selection.set).toHaveBeenCalledWith([]);
   expect(toast.danger).not.toHaveBeenCalled();
 });
 
