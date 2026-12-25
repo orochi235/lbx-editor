@@ -4,7 +4,7 @@
  * `ToolPalette` clusters buttons by each tool's `presentation.group` and draws
  * a separator between clusters; its `groupOrder` prop permutes the clusters but
  * cannot move a tool from one to another. The kit's own taxonomy doesn't match
- * this app's: `hand` is 'view', away from `select`; `text` is 'type', away from
+ * this app's: `hand` is 'view', away from `select`; `text` is 'text', away from
  * the shapes; `image` is 'shape', in with rect and line. So the app restates
  * the grouping on the tools it rebuilds from the kit's public factories.
  *
@@ -32,8 +32,8 @@ export type PaletteGroup = (typeof PALETTE_GROUP_ORDER)[number];
  * test reads it to check nothing lands outside `PALETTE_GROUP_ORDER`.
  */
 export const TOOL_GROUPS: Readonly<Record<string, PaletteGroup>> = {
-  select: 'select',
   hand: 'select',
+  select: 'select',
   line: 'shape',
   rect: 'shape',
   text: 'shape',
@@ -42,10 +42,11 @@ export const TOOL_GROUPS: Readonly<Record<string, PaletteGroup>> = {
 };
 
 /** The palette's left-to-right order within each cluster is registration
- *  order, so this is the order tools must be registered in. */
+ *  order, so this is the order tools must be registered in. Weasel registers
+ *  hand and select itself, hand first, and rebuilding one keeps its place. */
 export const PALETTE_TOOL_ORDER = [
-  'select',
   'hand',
+  'select',
   'line',
   'rect',
   'text',

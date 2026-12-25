@@ -34,7 +34,7 @@ export function useLabelTools(
   // The palette clusters by each tool's `presentation.group` and separates the
   // clusters; `groupOrder` on ToolPalette permutes them but can't move a tool
   // between them. The kit's own taxonomy splits what this app wants together
-  // (hand is 'view' apart from select; text is 'type' apart from the shapes)
+  // (hand is 'view' apart from select; text is 'text' apart from the shapes)
   // and joins what it wants apart (image sits with rect and line in 'shape'),
   // and no permutation of those sets yields the three clusters below. So the
   // app builds these tools from the kit's public factories and restates the

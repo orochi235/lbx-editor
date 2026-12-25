@@ -182,11 +182,11 @@ Key weasel APIs used:
   move re-renders only the readout. The canvas backdrop is a theme token; the
   tape keeps its physical color in both modes.
 - Objects can be created, selected, moved, resized via weasel tools
-- Tool palette reads in three clusters — Select/Hand, then Line/Rectangle/Text,
+- Tool palette reads in three clusters — Hand/Select, then Line/Rectangle/Text,
   then Image/Barcode (`src/tools/toolGroups.ts`). `ToolPalette` clusters by each
   tool's `presentation.group` and its `groupOrder` prop only permutes clusters,
   so the layout is set by the groups themselves: the kit's taxonomy splits hand
-  ('view') from select and text ('type') from the shapes, and puts image in
+  ('view') from select and text ('text') from the shapes, and puts image in
   with them, which no permutation fixes. `group` is a documented free-form
   string, so the app restates it via `inGroup` on tools built from the kit's
   public factories. Two ordering facts drive the rest: within a cluster the
@@ -211,7 +211,7 @@ Key weasel APIs used:
   the last one added to the selection and doesn't move. Match keeps each
   item's top-left corner, as typing W/H does. Written app-side rather than on
   the kit's `useAlign` because its `{ node }` reference type is
-  `@experimental`. The glyphs are the kit's: `core:align*` and
+  `@experimental`. The glyphs are the kit's: `editing:align*` and
   `ui:wider`/`ui:taller`/`ui:fitStretch`.
 - Layers panel (`src/inspector/LayersPanel.tsx`): the kit's `useSceneLayerList` into a
   `LayerList`, frontmost first; a row click selects, a drag restacks as one
@@ -394,7 +394,8 @@ Key weasel APIs used:
   The head stays pinned at x=0; only the tail moves. Leftward growth was built
   and removed — it can't coexist with the canvas's continuous refit, which
   anchors to the label's left edge and pushes the dragged object back.
-  On import the *recorded* length wins over our own fit: `paper.height` only
+  On import a fixed-length file keeps its *recorded* length; with Auto on, the
+  label takes our own fit like any other. `paper.height` only
   holds the length for fixed-length files — under autoLength P-touch parks its
   1000mm ceiling (2834.4pt) there and records the real extent in
   `style:backGround`. bil-lbx's `labelLengthPt(config)` knows which field to
