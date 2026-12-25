@@ -7,10 +7,12 @@ import {
   DEFAULT_TAPE,
   TAPE_SIZES,
   lineBetween,
+  type LabelBarcodeData,
   type LabelNodeData,
   type LabelPose,
   type TapeSize,
 } from '@/document/label';
+import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import { fitLengthToContent } from '@/document/autoLength';
 import { symbolPoseFromBox } from '@/barcode/poseBox';
 
@@ -55,7 +57,8 @@ function genId(): string {
 }
 
 /**
- * Whether this file's `brush` means what it says on a barcode.
+ * Whether we wrote this file, and so whether its `brush` means what it says on
+ * a barcode, and its box is the bars alone.
  *
  * P-touch writes boilerplate for attributes it doesn't use — every `pt:brush`
  * it authors is `style="NULL"`, on text and image objects too, where a fill
@@ -71,11 +74,21 @@ function genId(): string {
  * can't be told apart from those, so they lose their "off" instead. That is
  * the direction it's safe to lose: a barcode that comes back opaque scans.
  */
-function fileMeansItsBrush(generator: string | undefined): boolean {
+function isOwnFile(generator: string | undefined): boolean {
   return generator === 'bil-lbx';
 }
 
-function lbxObjectToNode(obj: LabelObject, brushIsMeaningful: boolean): ImportedNode | null {
+/** Where a 1D barcode's bars are in a P-touch box. With its margin on, which is
+ *  P-touch's default, the box is wider than the bars by blank tape the file
+ *  doesn't measure out; the bars take the width it states, in the middle. */
+function barsWithinMargin(box: LabelPose, data: LabelBarcodeData, barWidthPt: number | undefined): LabelPose {
+  const symbol = barcodeSymbolOf(data);
+  if (!symbol.ok || symbol.kind !== '1d' || !barWidthPt) return box;
+  const width = symbol.totalModules * barWidthPt;
+  return width < box.width ? { ...box, x: box.x + (box.width - width) / 2, width } : box;
+}
+
+function lbxObjectToNode(obj: LabelObject, ownFile: boolean): ImportedNode | null {
   const pos = obj.position;
   const pose: LabelPose = { x: pos.x, y: pos.y, width: pos.width, height: pos.height };
 
@@ -136,28 +149,29 @@ function lbxObjectToNode(obj: LabelObject, brushIsMeaningful: boolean): Imported
         : obj.protocol === 'DATAMATRIX' ? obj.dataMatrix?.cellSize
         : obj.protocol === 'PDF417' ? obj.pdf417?.width
         : undefined;
-      const barcodePose = symbolPoseFromBox(pose, filedModulePt);
+      const data: LabelBarcodeData = {
+        kind: 'barcode',
+        protocol: obj.protocol,
+        data: obj.data,
+        barWidth: obj.barWidth ?? 1.2,
+        barRatio: obj.barRatio ?? '1:3',
+        humanReadable: obj.humanReadable ?? false,
+        humanReadableAlignment: obj.humanReadableAlignment ?? 'CENTER',
+        checkDigit: obj.checkDigit ?? false,
+        zeroFill: obj.zeroFill ?? false,
+        // A solid brush is the background; NULL and absent are both "off",
+        // since bil-lbx collapses them to the same thing. Only trustworthy
+        // in a file we wrote — see `isOwnFile`.
+        opaqueBackground: ownFile ? obj.brush?.style === 'SOLID' : true,
+        ...(obj.qrCode ? { qrCode: obj.qrCode } : {}),
+        ...(obj.dataMatrix ? { dataMatrix: obj.dataMatrix } : {}),
+        ...(obj.pdf417 ? { pdf417: obj.pdf417 } : {}),
+      };
+      const symbolPose = symbolPoseFromBox(pose, filedModulePt);
       return {
         id: genId(),
-        pose: barcodePose,
-        data: {
-          kind: 'barcode',
-          protocol: obj.protocol,
-          data: obj.data,
-          barWidth: obj.barWidth ?? 1.2,
-          barRatio: obj.barRatio ?? '1:3',
-          humanReadable: obj.humanReadable ?? false,
-          humanReadableAlignment: obj.humanReadableAlignment ?? 'CENTER',
-          checkDigit: obj.checkDigit ?? false,
-          zeroFill: obj.zeroFill ?? false,
-          // A solid brush is the background; NULL and absent are both "off",
-          // since bil-lbx collapses them to the same thing. Only trustworthy
-          // in a file we wrote — see `fileMeansItsBrush`.
-          opaqueBackground: brushIsMeaningful ? obj.brush?.style === 'SOLID' : true,
-          ...(obj.qrCode ? { qrCode: obj.qrCode } : {}),
-          ...(obj.dataMatrix ? { dataMatrix: obj.dataMatrix } : {}),
-          ...(obj.pdf417 ? { pdf417: obj.pdf417 } : {}),
-        },
+        pose: ownFile ? symbolPose : barsWithinMargin(symbolPose, data, obj.barWidth),
+        data,
       };
     }
     case 'image': {
@@ -188,10 +202,10 @@ export async function importLbx(file: File | ArrayBuffer): Promise<ImportResult>
   const tapeSize = detectTapeSize(config.paper.width);
   const autoLength = config.paper.autoLength ?? true;
 
-  const brushIsMeaningful = fileMeansItsBrush(config.generator);
+  const ownFile = isOwnFile(config.generator);
   const nodes: ImportedNode[] = [];
   for (const obj of config.objects) {
-    const node = lbxObjectToNode(obj, brushIsMeaningful);
+    const node = lbxObjectToNode(obj, ownFile);
     if (node) nodes.push(node);
   }
 

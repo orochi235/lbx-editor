@@ -287,7 +287,7 @@ Key weasel APIs used:
   wrong, because it draws it correctly. Per-barcode ("Opaque background",
   default on); `.lbx` carries it as the object's `brush` (`SOLID` on, `NULL`
   off) and both directions round-trip — but only in files *we* wrote, which
-  `fileMeansItsBrush` (`src/lbx/lbxImport.ts`) decides from bil-lbx's `generator`.
+  `isOwnFile` (`src/lbx/lbxImport.ts`) decides from bil-lbx's `generator`.
   P-touch stamps `NULL` on every barcode it authors and draws them opaque
   anyway, so its brush carries no information. `bil-lbx` alone counts, and
   deliberately not its former name `brother-lbx`: files we wrote before this
@@ -392,7 +392,8 @@ Key weasel APIs used:
   and the read-only Length readout —
   never export, print, autosave, cut marks or diagnostics. Cut marks past the
   end of the label are left out where they're read (`useLabelConfig.ts`), not
-  dropped, so a label made longer again still has them.
+  dropped, so a label made longer again still has them; the first object put
+  on an emptied label drops them.
   The head stays pinned at x=0; only the tail moves. Leftward growth was built
   and removed — it can't coexist with the canvas's continuous refit, which
   anchors to the label's left edge and pushes the dragged object back.
