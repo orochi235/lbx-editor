@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { lineBetween, lineEndpoints } from './label';
+import { lineBetween, lineEndpoints, resizedLinePose } from './label';
 
 describe('lineEndpoints', () => {
   const pose = { x: 10, y: 20, width: 100, height: 40 };
@@ -29,5 +29,20 @@ describe('lineBetween', () => {
     const { pose, descending } = lineBetween(a, b);
     expect(lineEndpoints(pose, descending)).toEqual([a, b]);
     expect(Math.min(pose.width, pose.height)).toBeGreaterThan(0);
+  });
+});
+
+describe('a line under a drag', () => {
+  it('follows a handle carried past the far edge', () => {
+    expect(lineEndpoints({ x: 40, y: 20, width: 60, height: -10 }, true)).toEqual([{ x: 40, y: 20 }, { x: 100, y: 10 }]);
+  });
+
+  it('stays level or upright when it only grows', () => {
+    const flat = lineBetween({ x: 10, y: 20 }, { x: 70, y: 20 }).pose;
+    expect(resizedLinePose(flat, { ...flat, width: 120, height: 1 })).toEqual({ ...flat, width: 120 });
+    const upright = lineBetween({ x: 10, y: 20 }, { x: 10, y: 80 }).pose;
+    expect(resizedLinePose(upright, { ...upright, width: 1, height: 120 })).toEqual({ ...upright, height: 120 });
+    const tilted = { ...flat, width: 80, height: 9 };
+    expect(resizedLinePose(flat, tilted)).toBe(tilted);
   });
 });

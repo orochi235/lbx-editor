@@ -155,16 +155,27 @@ export function lineBetween(
   };
 }
 
+/** `to`, for a line that was `from`, still level or upright if it was and only
+ *  grew in proportion. */
+export function resizedLinePose(from: LabelPose, to: LabelPose): LabelPose {
+  const inProportion = Math.abs(to.width / from.width - to.height / from.height) < 1e-6;
+  if (!inProportion) return to;
+  if (from.height <= MIN_LINE_BOX_PT) return { ...to, y: from.y, height: from.height };
+  if (from.width <= MIN_LINE_BOX_PT) return { ...to, x: from.x, width: from.width };
+  return to;
+}
+
 /** The two endpoints of a line within its pose box, honoring its diagonal direction. */
 export function lineEndpoints(
   pose: { x: number; y: number; width: number; height: number },
   descending: boolean,
 ): [{ x: number; y: number }, { x: number; y: number }] {
-  if (pose.height <= MIN_LINE_BOX_PT) {
+  // Negative while a drag has carried a handle past the far edge.
+  if (Math.abs(pose.height) <= MIN_LINE_BOX_PT) {
     const y = pose.y + pose.height / 2;
     return [{ x: pose.x, y }, { x: pose.x + pose.width, y }];
   }
-  if (pose.width <= MIN_LINE_BOX_PT) {
+  if (Math.abs(pose.width) <= MIN_LINE_BOX_PT) {
     const x = pose.x + pose.width / 2;
     return [{ x, y: pose.y }, { x, y: pose.y + pose.height }];
   }
