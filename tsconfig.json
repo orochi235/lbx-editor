@@ -9,7 +9,10 @@
     "noEmit": true,
     "isolatedModules": true,
     "esModuleInterop": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // `@/` is this app's own `src/`, declared again in vite.config.ts and
+    // vitest.config.ts.
+    "paths": { "@/*": ["./src/*"] }
     // Every dependency resolves through its own `exports` map now — weasel's
     // answers the barrel and the `@weasel-js/ui/components/*` subpaths, and
     // bil-lbx ships its own types — so nothing here mirrors a source layout.

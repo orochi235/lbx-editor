@@ -5,16 +5,18 @@ Web-based visual editor for Brother P-touch label files (.lbx).
 ## Architecture
 
 Standalone Vite + React app consuming:
-- `@weasel-js/core`, `/ui`, `/theme`, `/prefs`, `/labkit`, `/icons` (from npm, pinned at exactly
-  **1.11.0**, as are the exact-version peers `@weasel-js/font` and
-  `/animator` that core and ui require). Pinned rather than ranged because the
+- `@weasel-js/core`, `/ui`, `/theme`, `/prefs`, `/storage`, `/labkit`, `/icons`
+  (from npm, all pinned at the exact version in `package.json`, as are the
+  exact-version peers `@weasel-js/font` and `/animator` that core and ui
+  require). Pinned rather than ranged because the
   kit's peers are exact: a caret range lets one package drift ahead of the
   others it must match.
 
-  Things 1.x changed that this app depends on:
+  Things weasel 1.x changed that this app depends on:
   - **A bare `<SceneCanvas>` only renders.** Picking, moving, resizing, undo
     and the zoom keys come from `features` presets; this app names `view`,
-    `pick`, `move`, `resize`, `edit` and `arrange` (z-order, shown as the
+    `pick`, `move`, `resize`, the parts of `edit` it can honor (no `group`,
+    which .lbx has no form for, and no `style`) and `arrange` (z-order, shown as the
     kit's public `<ActionBar group="reorder">` in the Arrange panel — app
     buttons calling the actions directly would need the `@experimental`
     registry API; `arrange`'s flip leaves rect poses untouched). Leave out `rotate` (labels don't
@@ -33,7 +35,7 @@ Standalone Vite + React app consuming:
   - **`drawOne`'s 4th argument is the kit's `NodePaintCtx`**, so the
     renderer-picked barcode colors can't ride there: `drawLabelNode(node,
     pose, colors)` takes them directly, and the print path uses
-    `drawPrintNode`, which supplies the defaults.
+    `printDrawOne`, which supplies the defaults.
   - **Text sits about one printer dot off where 0.7 put it**, from the kit's
     reworked glyph metrics. Measured on three P-touch fixtures: every glyph
     edge moved by a dot while images, rectangles and borders stayed
@@ -71,12 +73,12 @@ Standalone Vite + React app consuming:
   rectangle coming back on top of the text it was drawn beneath. `^0.3.0`
   would still resolve to 0.3.1 today, but the two parse the same file into
   different documents, so the range says which one this app means.
-- `obwat` (from npm, `^0.3.0`) — Brother P-touch printing: raster encoding,
+- `obwat` (from npm, `^0.3.1`) — Brother P-touch printing: raster encoding,
   WebUSB/Web Serial transports, and the `createBrotherPrinter` facade (device
   acquisition, keepalive, status events). Weasel renders pixels for print via
-  `renderSceneToPixels` (`src/labelRender.ts` is just the unit math); obwat
-  owns pixels-to-paper. UX policy (grant-flag localStorage, alert copy) stays
-  app-side, in `src/usePrintJob.ts`.
+  `renderSceneToPixels` (`src/print/labelRender.ts` is just the unit math); obwat
+  owns pixels-to-paper. UX policy (remembering a grant in `usbGrant.ts`, alert
+  copy) stays app-side, in `src/print/`.
 
 ## Local development
 
@@ -129,9 +131,7 @@ flat one in points.
 weasel resolves as an ordinary dependency: its own `exports` map answers the
 barrel and the `@weasel-js/ui/components/*` subpaths, so nothing mirrors its
 source layout. Components come in through subpaths; `Icon` comes from the
-`@weasel-js/ui` barrel, as `LabShell`, `Toolbar` and `ZoomControl` come from
-`@weasel-js/labkit`'s. Both barrels type-check against this app's React types
-at 1.11.0.
+`@weasel-js/ui` barrel, and `LabShell` from `@weasel-js/labkit`'s.
 
 Icons are names, not components (since 1.11.0): `<Icon name={icon('ui:zoomIn')}/>`,
 and a tool's `presentation.icon` is the bare `icon(...)` ref. `src/icons.ts`
@@ -157,36 +157,36 @@ Key weasel APIs used:
 
 ## Current state
 
-- Print renders through weasel's headless `renderSceneToPixels` with the same `drawOne` as the screen — print is the screen's rendering at printer resolution (WYSIWYG by construction). Uniform dpi/72 scale on both axes; only the tape's centered printable band renders (`printableBandPt` in `src/labelRender.ts`), and the canvas dims content outside it. The print job and the print preview share one render, `renderForPrint` (`src/printRender.ts`).
-- `App.tsx` is the composition root: each concern is a `use*` hook beside it in `src/` (`useLabelConfig`, `useCanvasView`, `useCanvasLayers`, `usePrintJob`, `useLabelFiles`, …), wired together there.
+- Print renders through weasel's headless `renderSceneToPixels` with the screen's own `drawLabelNode` — print is the screen's rendering at printer resolution (WYSIWYG by construction), less the cassette's colors: `printDrawOne` draws the document's ink and black-on-white barcodes. Uniform dpi/72 scale on both axes; only the tape's centered printable band renders (`printableBandPt` in `src/printhead/printableBand.ts`), and the canvas dims content outside it. The print job and the print preview share one render, `renderForPrint` (`src/print/printRender.ts`).
+- `src/` has one directory per concern (`app`, `document`, `lbx`, `images`, `fonts`, `canvas`, `tools`, `printhead`, `print`, `printer`, `checks`, `inspector`, `prefs`, `barcode`), and an import from another one goes through `@/`. Those imports run one way, which `src/structure.test.ts` checks: `barcode` and `document` at the bottom, `printhead` (what the tape's printable band and dot grid are) over them, and `app` on top. `src/app/App.tsx` is the composition root: each concern is a `use*` hook in its own directory (`useLabelConfig`, `useCanvasView`, `useCanvasLayers`, `usePrintJob`, `useLabelFiles`, …), wired together there. That test also lists the questions that have one answer, and where: add to it when you merge two.
 - Text renders via weasel MSDF text (screen and print share the same
   `textCommand` in `drawLabelNode`, so WYSIWYG holds). Bundled atlases
   (Inter, Barlow Condensed, JetBrains Mono; 400+700, synthetic italic) in
   `public/fonts/`; .lbx font names map through `substituteFontFamily`
-  (`src/fonts.ts`) without rewriting node data; personal atlases (baked
+  (`src/fonts/fonts.ts`) without rewriting node data; personal atlases (baked
   with weasel's `npm run gen:font`) load either via the sidebar "Custom
   fonts" panel (uploaded .json+.png pair persisted in IndexedDB,
-  `src/customFonts.ts`) or from gitignored `public/fonts/local/` +
+  `src/fonts/customFonts.ts`) or from gitignored `public/fonts/local/` +
   manifest — see docs/local-fonts.md. Text word-wraps at the box width;
   `\n` forces breaks. JUSTIFY is weasel's own `justify` align: it widens
   the word gaps of every line that wrapped so it spans the box, and sets a
   paragraph's last line — and any line ending in `\n` or holding one
   word — left.
-- The page is labkit's `LabShell`: header is labkit's `Toolbar`
-  (`src/Toolbar.tsx`), footer is the kit `StatusBar` (`src/EditorStatusBar.tsx`:
+- The page is labkit's `LabShell`: header and footer are
+  ui `Bar`s (`src/app/Toolbar.tsx`, and `src/app/EditorStatusBar.tsx`:
   tool, selection count, pointer position in mm, printer, zoom), and the right
-  column is a kit `Sidebar` (`src/Inspector.tsx`) of collapsible panels —
+  column is a kit `Sidebar` (`src/inspector/Inspector.tsx`) of collapsible panels —
   Properties, Arrange, Layers, Printer, Debug (collapsed by default), Custom
   fonts — each remembering its folded state in localStorage. The pointer
-  position lives in `src/cursorStore.ts`, outside React state, so a pointer
+  position lives in `src/canvas/cursorStore.ts`, outside React state, so a pointer
   move re-renders only the readout. The canvas backdrop is a theme token; the
   tape keeps its physical color in both modes.
 - Objects can be created, selected, moved, resized via weasel tools
-- Tool palette reads in three clusters — Select/Hand, then Line/Rectangle/Text,
-  then Image/Barcode (`src/toolGroups.ts`). `ToolPalette` clusters by each
+- Tool palette reads in three clusters — Hand/Select, then Line/Rectangle/Text,
+  then Image/Barcode (`src/tools/toolGroups.ts`). `ToolPalette` clusters by each
   tool's `presentation.group` and its `groupOrder` prop only permutes clusters,
   so the layout is set by the groups themselves: the kit's taxonomy splits hand
-  ('view') from select and text ('type') from the shapes, and puts image in
+  ('view') from select and text ('text') from the shapes, and puts image in
   with them, which no permutation fixes. `group` is a documented free-form
   string, so the app restates it via `inGroup` on tools built from the kit's
   public factories. Two ordering facts drive the rest: within a cluster the
@@ -199,21 +199,21 @@ Key weasel APIs used:
   a tool both named there and replaced in the patch.
 - Import/export .lbx files works end-to-end
 - Property panel: kit `PropertyField`s in a `PropertyList pack="pairs"`
-  (barcode fields in `src/BarcodeFields.tsx`). Numbers show in pt at one
-  decimal (0.035mm, finer than a 180dpi dot) via `src/numberDisplay.ts`; the
+  (barcode fields in `src/inspector/BarcodeFields.tsx`). Numbers show in pt at one
+  decimal (0.035mm, finer than a 180dpi dot) via `src/inspector/numberDisplay.ts`; the
   kit's typed field holds the raw text while focused, so rounding never
   rewrites typing. With several objects selected, X/Y/W/H show the shared
   value or "Mixed" (the field's own `mixed`), and typing sets all of them in
   one undo step.
-- Arrange panel (`src/ArrangePanel.tsx`, math in `src/arrange.ts`): align
+- Arrange panel (`src/inspector/ArrangePanel.tsx`, math in `src/inspector/arrange.ts`): align
   edges/centers and match width/height to the key object, the selection's
   bounds, or the label (its length by the printable band). The key object is
   the last one added to the selection and doesn't move. Match keeps each
   item's top-left corner, as typing W/H does. Written app-side rather than on
   the kit's `useAlign` because its `{ node }` reference type is
-  `@experimental`. The glyphs are the kit's: `core:align*` and
+  `@experimental`. The glyphs are the kit's: `editing:align*` and
   `ui:wider`/`ui:taller`/`ui:fitStretch`.
-- Layers panel (`src/LayersPanel.tsx`): the kit's `useSceneLayerList` into a
+- Layers panel (`src/inspector/LayersPanel.tsx`): the kit's `useSceneLayerList` into a
   `LayerList`, frontmost first; a row click selects, a drag restacks as one
   undo step. No visibility toggle — neither print nor .lbx could honor it — so
   the panel drops the `onVisibilityChange` `useSceneLayerList` returns. Its
@@ -222,13 +222,13 @@ Key weasel APIs used:
   Stacking order is `scene.roots` (back to front), *not* `scene.nodes`, which
   stays in insertion order through a restack; export reads `roots`.
 - Canvas previews the loaded cassette's tape/ink colors from live printer
-  status (`src/tapeColors.ts`); the Debug panel has the enable
+  status (`src/printer/tapeColors.ts`); the Debug panel has the enable
   toggle and manual overrides. Clear cassettes render the tape strip
   translucent (the paper layer draws only the brick's L-shaped shadow, so the
   canvas shows through the face).
 - Content outside the label rect renders semitransparent via weasel's scene
   `postProcess` hook (faded full draw + clipped crisp draw in
-  `src/useCanvasLayers.ts`)
+  `src/canvas/useCanvasLayers.ts`)
 - Images render through weasel's kit `imageCache` (data-URI keys via
   `imageDataUri`); SceneCanvas redraws when a decode lands, so no app-side
   bitmap cache. Undecodable picks alert and revert to the select tool.
@@ -242,30 +242,36 @@ Key weasel APIs used:
 - Printer status chip is a button — click fires `queryStatus()`. obwat's
   keepalive polls fast (3 s) while the printer is absent, so power-on shows
   up on the chip within seconds. Chip, Printer panel and status bar all read
-  `usePrinterSummary` (`src/printerStatus.ts`).
+  `usePrinterSummary` (`src/printer/printerStatus.ts`).
 - Printer panel: status chip (same component as the toolbar's), Auto cut,
   Print preview, Printable margins, and the Dithering selector; future
   printer controls land there.
-- Preferences modal (toolbar gear → kit `PrefsDialog`, schema in
-  `src/prefs.ts`): a second live view over the same persisted settings the
-  panels edit (Auto cut, Print preview, Dithering, Cassette colors).
+- Settings live in one `@weasel-js/prefs` store over the schema in
+  `src/prefs/prefs.ts`, which holds each one's name, help, default, and
+  choices. The Preferences modal (toolbar gear → kit `PrefsDialog`) draws the
+  whole schema; a panel shows one setting with `PrefField` and its path.
+  `prefsStorage` reads values saved under the keys used before the store.
 - Print preview: runs the real print pipeline (renderLabelToRgba →
   ditherToMask) on each committed scene change and draws the ink dots over
   the printable band (ink color, transparent elsewhere) while suppressing
   the live scene draw. The Dithering choice (threshold / Floyd–Steinberg /
   Atkinson / Bayer) feeds preview and print job alike.
-- Dither protection: `src/ditherProtect.ts` turns protected objects into
+- Dither protection: `src/print/ditherProtect.ts` turns protected objects into
   dot-space rects and passes them as obwat's `DitherOptions.protect`, which
   quantizes those pixels at plain threshold and stops error diffusion at
   their boundary. Dithering is for tone; a barcode's geometry is its payload,
   and diffusion carries a bar edge's error into the bar beside it. Barcodes
   are always protected (pose plus quiet zone); every other object follows its
   "Don't dither" flag (`noDither`, app-only — not in .lbx), which defaults on
-  for everything but images (`isDitherProtected` in `src/dotSnap.ts`).
-- Barcodes print on whole printer dots (`src/dotSnap.ts`). Each module is a
-  whole number of dots — `snapNodePose`, which every path that sizes a
-  barcode goes through: the resize behavior on `selectTool.resize`, typed
-  W/H, match size, insert, import, and edits that change the module count.
+  for everything but images (`isDitherProtected` in `src/print/ditherProtect.ts`).
+- Barcodes print on whole printer dots (`src/printhead/dotSnap.ts`). Each module is a
+  whole number of dots: `src/printhead/useWholeDotBarcodes.ts` runs `snapNodePose`
+  as a scene edit pass, so whatever sizes a barcode is corrected inside its
+  own undo step. The resize behavior on `selectTool.resize` and the insert
+  factory snap too, so the drag previews the size the release keeps; a drag
+  that resizes several objects at once snaps only on release.
+  A 2D barcode keeps its shape, so when only one side is set (typed, matched,
+  or dragged) `resizedNodePose` lets that side decide.
   And the barcode is *drawn* onto the dot grid (`gridAligned`, grid origin at
   x = 0 and the printable band's top), because a symbol half a dot off the
   grid puts every edge at 50% coverage, which the threshold resolves
@@ -281,13 +287,13 @@ Key weasel APIs used:
   wrong, because it draws it correctly. Per-barcode ("Opaque background",
   default on); `.lbx` carries it as the object's `brush` (`SOLID` on, `NULL`
   off) and both directions round-trip — but only in files *we* wrote, which
-  `fileMeansItsBrush` (`src/lbxImport.ts`) decides from bil-lbx's `generator`.
+  `isOwnFile` (`src/lbx/lbxImport.ts`) decides from bil-lbx's `generator`.
   P-touch stamps `NULL` on every barcode it authors and draws them opaque
   anyway, so its brush carries no information. `bil-lbx` alone counts, and
   deliberately not its former name `brother-lbx`: files we wrote before this
   existed carry that stamp and no brush, so trusting it would reopen their
   barcodes transparent. Needs bil-lbx ≥ 0.2.2, which is both when `generator`
-  became readable and when its value changed — hence the `^0.2.2` range.
+  became readable and when its value changed.
 - A barcode's pose means its *bars*, and the quiet zone lives outside it
   (`quietZonePt`). **Each encoder states its own**, per side, as a `QuietZone`
   in module units on the symbol it returns — the flat per-kind constants
@@ -345,7 +351,7 @@ Key weasel APIs used:
   `eccLevel` stays `auto` deliberately: those four fields fix the drawn size,
   and the level only moves the padding/ECC boundary inside a matrix they
   already decided.
-- Document checks (`src/diagnostics.ts`, pure: document state in, findings
+- Document checks (`src/checks/diagnostics.ts`: document state in, findings
   out) report what the canvas *can't*: a barcode whose modules fall under 1
   printer dot (error) or 2 (warning), an object overhanging the printable band
   or the label length, and a QR the file asks for in a model we don't encode
@@ -355,7 +361,7 @@ Key weasel APIs used:
   wrong. It is also why `model` has no control in the property panel — one
   would change the exported file while the screen kept drawing Model 2. The
   findings surface as anchored callouts; presentation and the pref gating them
-  live in `src/useDocumentChecks.ts` and `src/DiagnosticCallout.tsx`.
+  live in `src/checks/useDocumentChecks.ts` and `src/checks/DiagnosticCallout.tsx`.
 - A barcode's two colors are picked by the renderer, not stored on the node,
   so they come through `drawLabelNode`'s `colors` argument: bars in the
   cassette ink, background in the tape color, both screen-only. The defaults
@@ -363,17 +369,16 @@ Key weasel APIs used:
   turns into no dots), so a call site that omits the argument prints
   correctly. `remapNodeInk` is the other path and handles only colors the
   *document* carries — text color, rect fill — which is why barcodes aren't
-  in it. `src/drawLabelNode.ts` lives outside App.tsx because a test can't
-  import the app: it pulls in obwat, whose dist uses extensionless imports
-  vitest won't resolve.
+  in it.
 - Auto-length (toolbar "Auto") fits the label to its content: length =
-  rightmost object edge + 5.6pt (`src/autoLength.ts`), refitted on every
+  rightmost edge + 5.6pt (`src/document/autoLength.ts`), an object's or that of
+  text running past its box (`src/fonts/labelText.ts`), refitted on every
   committed scene change. Content is never reflowed, only the tail moves.
   Turning Auto off pins the length where the fit left it. New documents
   default to Auto off at the explicit 200pt Length.
   While a drag is in flight the label follows the gesture rather than the
   committed scene — weasel doesn't commit a drag until pointer-up, so
-  `src/useLiveLength.ts` subscribes to its gesture layer
+  `src/canvas/useLiveLength.ts` subscribes to its gesture layer
   (`subscribeGestures`/`getGestureVersion`) and refits on each
   dispatcher pump. Covers move, resize, rotate and create-drag. The fit is
   still a per-node union over `getEffectiveBounds`, which reports the proposed
@@ -386,23 +391,25 @@ Key weasel APIs used:
   so a selection sweep no longer refits at all. The live
   value reaches ONLY what's drawn — paper layer, printable clip, view fit,
   and the read-only Length readout —
-  never export, print, autosave, cut-mark pruning or diagnostics. That
-  separation is load-bearing: a mid-drag shrink reaching the cut-mark pruning
-  would delete marks on a drag the user then abandons.
+  never export, print, autosave, cut marks or diagnostics. Cut marks past the
+  end of the label are left out where they're read (`useLabelConfig.ts`), not
+  dropped, so a label made longer again still has them; the first object put
+  on an emptied label drops them.
   The head stays pinned at x=0; only the tail moves. Leftward growth was built
   and removed — it can't coexist with the canvas's continuous refit, which
   anchors to the label's left edge and pushes the dragged object back.
-  On import the *recorded* length wins over our own fit: `paper.height` only
+  On import a fixed-length file keeps its *recorded* length; with Auto on, the
+  label takes our own fit like any other. `paper.height` only
   holds the length for fixed-length files — under autoLength P-touch parks its
   1000mm ceiling (2834.4pt) there and records the real extent in
   `style:backGround`. bil-lbx's `labelLengthPt(config)` knows which field to
   read; content-fitting is the fallback for files with no band. Export writes
   the band explicitly (`backgroundFor`), since an auto-length label's length
   has nowhere else to live.
-- The document autosaves to localStorage (`src/useAutosave.ts`; `lbx-editor.doc`: scene JSON +
+- The document autosaves to localStorage (`src/document/useAutosave.ts`; `lbx-editor.doc`: scene JSON +
   tape config + cut marks, 300 ms debounce) and restores on load, so
   refreshes keep the label being edited.
-- Cut marks (`src/cutMarks.ts`): the toolbar's Labels control makes N-1
+- Cut marks (`src/document/cutMarks.ts`): the toolbar's Labels control makes N-1
   evenly spaced marks; dashed red guides show them; print slices the raster
   into pages at the marks (obwat multi-page job — cutter fires between
   pages); round-trips .lbx via bil-lbx's `cut` (`style:cutLine`).

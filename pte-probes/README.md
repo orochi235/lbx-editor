@@ -120,7 +120,7 @@ Does P-touch honor pt:brush on a barcode? Both sit on a 40pt band of solid ink; 
 
 - left "BRUSH-ON" exports brush style="SOLID" color="#FFFFFF"
 - right "BRUSHOFF" exports brush style="NULL"
-- note: this does round-trip through our own import — a file stamped generator="bil-lbx" has its brush trusted, so the right barcode reopens here transparent. (The comment in lbxExport.ts claiming import always yields opaque is stale.) The open question is only what P-touch does.
+- note: this does round-trip through our own import — a file stamped generator="bil-lbx" has its brush trusted, so the right barcode reopens here transparent. The open question is only what P-touch does.
 
 ## `06-autolength.lbx`
 

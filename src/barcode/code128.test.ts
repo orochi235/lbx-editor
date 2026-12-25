@@ -1,6 +1,24 @@
 import { describe, it, expect } from 'vitest';
-import { encodeCode128 } from './code128';
-import { bitstring, oracle } from './testOracle';
+import { WIDTHS, encodeCode128 } from './code128';
+import { bitstring, oracle } from './test/testOracle';
+
+/** What a scanner reads from a symbol, FNC1 as "^". The two encoders may start
+ *  in different code sets and still say the same thing. */
+function scan(bits: string): string {
+  const runs = bits.match(/1+|0+/g)!.map((run) => run.length);
+  const values = Array.from({ length: Math.floor(runs.length / 6) }, (_, i) =>
+    WIDTHS.indexOf(runs.slice(i * 6, i * 6 + 6).join('')));
+  let inC = values[0] === 105;
+  let text = '';
+  for (const value of values.slice(1, -2)) {
+    if (value === 102) text += '^';
+    else if (inC && value < 100) text += String(value).padStart(2, '0');
+    else if (inC) inC = false;
+    else if (value === 99) inC = true;
+    else text += String.fromCharCode(value + 32);
+  }
+  return text;
+}
 
 describe('encodeCode128', () => {
   it('matches the reference encoder', () => {
@@ -39,6 +57,18 @@ describe('encodeCode128', () => {
     expect(sym.ok).toBe(true);
     if (!sym.ok || sym.kind !== '1d') return;
     expect(bitstring(sym)).toBe(oracle('gs1-128', '(01)09501101020917'));
+  });
+
+  it.each([
+    ['(01)09501101020917(17)261231', '^010950110102091717261231'],
+    ['(10)ABC(21)123', '^10ABC^21123'],
+    ['(01)09501101020917(10)LOT1(21)5', '^010950110102091710LOT1^215'],
+    ['(21)5(3103)000750(10)A', '^215^310300075010A'],
+  ])('separates the fields of GS1-128 %s as the reference does', (payload, text) => {
+    const sym = encodeCode128(payload, { gs1: true });
+    if (!sym.ok || sym.kind !== '1d') throw new Error('expected a 1d symbol');
+    expect(scan(bitstring(sym))).toBe(text);
+    expect(scan(oracle('gs1-128', payload))).toBe(text);
   });
 
   it('rejects characters outside printable ASCII', () => {
