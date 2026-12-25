@@ -265,9 +265,11 @@ Key weasel APIs used:
   "Don't dither" flag (`noDither`, app-only — not in .lbx), which defaults on
   for everything but images (`isDitherProtected` in `src/print/ditherProtect.ts`).
 - Barcodes print on whole printer dots (`src/printhead/dotSnap.ts`). Each module is a
-  whole number of dots — `snapNodePose`, which every path that sizes a
-  barcode goes through: the resize behavior on `selectTool.resize`, typed
-  W/H, match size, insert, import, and edits that change the module count.
+  whole number of dots: `src/printhead/useWholeDotBarcodes.ts` runs `snapNodePose`
+  as a scene edit pass, so whatever sizes a barcode is corrected inside its
+  own undo step. The resize behavior on `selectTool.resize` and the insert
+  factory snap too, so the drag previews the size the release keeps; a drag
+  that resizes several objects at once snaps only on release.
   And the barcode is *drawn* onto the dot grid (`gridAligned`, grid origin at
   x = 0 and the printable band's top), because a symbol half a dot off the
   grid puts every edge at 50% coverage, which the threshold resolves

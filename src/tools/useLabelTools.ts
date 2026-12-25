@@ -88,7 +88,8 @@ export function useLabelTools(
 
   const insertNodeFactories = useMemo(() => labelInsertFactories(pendingImageRef), [pendingImageRef]);
 
-  // Barcodes resize in whole printer dots per module, live during the drag.
+  // Barcodes resize in whole printer dots per module, live during the drag. A
+  // drag of several scales one box around them all, so each is snapped on release.
   const resizeBehaviors = useMemo<BoundsConstraint<LabelPose>[]>(() => [{
     onMove: (ctx, proposed) => {
       if (ctx.draggedIds.length !== 1) return;

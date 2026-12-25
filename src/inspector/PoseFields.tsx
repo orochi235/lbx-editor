@@ -1,8 +1,6 @@
 import type { NodeId, Scene } from '@weasel-js/core';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
-import { snapNodePose } from '@/printhead/dotSnap';
-import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { PT_DISPLAY } from './numberDisplay';
 
 type LabelScene = Scene<LabelNodeData, LabelLayer, LabelPose>;
@@ -32,7 +30,7 @@ export function PoseFields({ scene, ids }: { scene: LabelScene; ids: readonly No
   const set = (key: keyof LabelPose) => (v: number) => {
     scene.batch(`Set ${key}`, () => {
       for (const { id, pose, data } of poses) {
-        scene.setPose(id, snapNodePose(data, { ...pose, [key]: v }, PRINT_DPI));
+        scene.setPose(id, { ...pose, [key]: v });
       }
     });
   };

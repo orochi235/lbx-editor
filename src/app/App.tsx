@@ -38,6 +38,7 @@ import { usePrintPreview } from '@/print/usePrintPreview';
 import { usePrintJob } from '@/print/usePrintJob';
 import { useLabelTools } from '@/tools/useLabelTools';
 import { SceneClipboard } from '@/tools/SceneClipboard';
+import { useWholeDotBarcodes } from '@/printhead/useWholeDotBarcodes';
 import { useImagePicker } from '@/images/useImagePicker';
 import { useLabelFiles } from '@/lbx/useLabelFiles';
 import './app.css';
@@ -61,6 +62,7 @@ export function App() {
     () => scene.getVersion(),
   );
   const selection = useSelection({ mode: 'multiple' });
+  useWholeDotBarcodes(scene);
 
   const config = useLabelConfig(scene, sceneVersion);
   const {

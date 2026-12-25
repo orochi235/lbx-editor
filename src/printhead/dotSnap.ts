@@ -3,9 +3,9 @@
  * module 2.4 dots wide prints as a mix of 2- and 3-dot bars; a whole number
  * of dots per module prints every module the same width, at any position.
  *
- * Pure: node data and pose in, pose out. Every path that sets a barcode's
- * size — resize, typed W/H, match size, insert, import, a payload edit that
- * changes the module count — goes through `snapNodePose`.
+ * Pure: node data and pose in, pose out. `useWholeDotBarcodes` runs
+ * `snapNodePose` over every edit the scene commits; a resize and an insert
+ * call it too, so the drag previews the size the release will keep.
  */
 import { barcodeModulePt } from '@/barcode';
 import { barcodeSymbolOf } from '@/document/barcodeSymbol';

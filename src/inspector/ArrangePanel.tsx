@@ -16,8 +16,6 @@ import {
 import type { IconRef } from '@weasel-js/icons';
 import { icon } from '@/icons';
 import { nodeSummary } from '@/document/nodeSummary';
-import { snapNodePose } from '@/printhead/dotSnap';
-import { PRINT_DPI } from '@/printhead/tapeMedia';
 
 type Reference = 'key' | 'selection' | 'label';
 
@@ -77,7 +75,7 @@ export function ArrangePanel({ scene, selection, labelRect }: ArrangePanelProps)
     scene.batch(label, () => {
       for (const { id, pose } of next) {
         const node = scene.get(id as NodeId);
-        if (node) scene.setPose(id as NodeId, snapNodePose(node.data, pose, PRINT_DPI));
+        if (node) scene.setPose(id as NodeId, pose);
       }
     });
   };
