@@ -5,8 +5,11 @@ import { forgetUsbGrant, rememberUsbGrant, usbGrantRemembered } from './usbGrant
 type PrintArgs = Parameters<BrotherPrinter['print']>;
 
 /** Sends a job, opening the device picker for a browser that was never granted
- *  a printer. Null when one was granted but isn't answering. */
-async function statusAfterPrinting(printer: BrotherPrinter, args: PrintArgs): Promise<PrinterStatus | null> {
+ *  a printer. Null when one was granted but isn't answering, and 'refused' when
+ *  the one just picked fails `tapeMatches`, which couldn't ask it before. */
+async function statusAfterPrinting(
+  printer: BrotherPrinter, tapeMatches: () => Promise<boolean>, args: PrintArgs,
+): Promise<PrinterStatus | 'refused' | null> {
   try {
     // Zero-click path: an already-granted device. The facade's mutex waits
     // out any in-flight keepalive tick (≤2 s; Chrome's user-activation
@@ -21,13 +24,17 @@ async function statusAfterPrinting(printer: BrotherPrinter, args: PrintArgs): Pr
       return null;
     }
     await printer.requestDevice();
+    if (!(await tapeMatches())) return 'refused';
     return await printer.print(...args);
   }
 }
 
 /** Sends a job and says how it went. Throws when the print failed outright. */
-export async function sendJob(printer: BrotherPrinter, ...args: PrintArgs): Promise<void> {
-  const status = await statusAfterPrinting(printer, args);
+export async function sendJob(
+  printer: BrotherPrinter, tapeMatches: () => Promise<boolean>, ...args: PrintArgs
+): Promise<void> {
+  const status = await statusAfterPrinting(printer, tapeMatches, args);
+  if (status === 'refused') return;
   if (!status) {
     toast.danger('Printer not found', {
       description: 'It may have auto-powered off. Press its power button, then print again.',

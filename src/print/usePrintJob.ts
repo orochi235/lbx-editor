@@ -58,19 +58,20 @@ export function usePrintJob({
 
     setPrinting(true);
     printingRef.current = true;
-    try {
-      // Preflight: the printer tells us what tape it's holding, so a
-      // mismatched job (printer blinks red, generic error reply) is caught
-      // before it's sent. Unknown media (asleep printer, no usable width in
-      // the reply) proceeds — the printer stays the authority.
+    // The printer tells us what tape it's holding, so a mismatched job (printer
+    // blinks red, generic error reply) is caught before it's sent. Unknown
+    // media (asleep printer, no usable width in the reply) proceeds — the
+    // printer stays the authority.
+    const tapeMatches = async () => {
       const loaded = await printer.queryMedia();
       const mismatch = preflightChecks
         ? tapeMismatchMessage(widthMm, loaded?.tapeWidthMm ?? null)
         : null;
-      if (mismatch) {
-        toast.danger('Tape size mismatch', { description: mismatch });
-        return;
-      }
+      if (mismatch) toast.danger('Tape size mismatch', { description: mismatch });
+      return !mismatch;
+    };
+    try {
+      if (!(await tapeMatches())) return;
       // Text needs its MSDF atlases registered before renderLabelToRgba draws
       // it; registerFonts() is idempotent so this is a no-op once settled.
       await registerFonts();
@@ -93,7 +94,7 @@ export function usePrintJob({
       // Cut marks slice the job into pages; the cutter fires between pages
       // (with auto-cut on), printing the document as a strip of labels.
       const job = sliceRasterAtCuts(raster, cutMarks, media.dpi);
-      await sendJob(printer, job, { tapeWidthMm: widthMm, autoCut, marginDots: 0 });
+      await sendJob(printer, tapeMatches, job, { tapeWidthMm: widthMm, autoCut, marginDots: 0 });
     } catch (err) {
       // Dismissing the device/port picker is a normal cancel, not a failure.
       if (err instanceof DOMException && err.name === 'NotFoundError') return;
