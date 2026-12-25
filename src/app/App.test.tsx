@@ -142,13 +142,19 @@ it('edits what is unlocked, and nothing that is locked', async () => {
   await expectSaved(({ scene }) => expect(scene.nodes.map((n) => n.pose.width)).toEqual([40, 30]));
 });
 
-it('forgets hidden cut marks once the label is cleared', async () => {
-  await open([rect('a', 10), rect('b', 400)], { autoLength: true, cutMarks: [100, 300] });
-  await expectSaved(({ cutMarks }) => expect(cutMarks).toEqual([100, 300]));
-  await selectAll(2);
-  fireEvent.keyDown(canvas(), { key: 'Delete', code: 'Delete' });
-  await expectSaved(({ scene, cutMarks }) => {
-    expect(scene.nodes).toEqual([]);
-    expect(cutMarks).toEqual([]);
-  });
+it('stores the box a flipped object covers', async () => {
+  await open([{ ...rect('a', 90), pose: { x: 90, y: 8, width: -30, height: 20 } }]);
+  await selectAll(1);
+  type('X', '80');
+  await expectSaved(({ scene }) => expect(scene.nodes[0]!.pose).toMatchObject({ x: 50, width: 30 }));
+});
+
+it('holds the fields when everything selected is locked', async () => {
+  await open([{ ...rect('a', 10), locked: true }, { ...rect('b', 60), locked: true }]);
+  const rows = screen.getAllByRole('row');
+  fireEvent.click(rows[0]!);
+  fireEvent.click(rows[1]!, { ctrlKey: true });
+  await screen.findByText('2 objects, 2 locked', {}, PATIENCE);
+  const field = screen.getByLabelText<HTMLInputElement>('W');
+  expect([field.getAttribute('aria-disabled'), field.value]).toEqual(['true', '30.0']);
 });

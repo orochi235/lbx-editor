@@ -8,7 +8,7 @@ import {
 } from '@weasel-js/core';
 import { useImageTool, useLineTool, useRectTool } from '@weasel-js/editing';
 import { useTextTool } from '@weasel-js/text-tools';
-import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
+import { resizedLinePose, type LabelLayer, type LabelNodeData, type LabelPose } from '@/document/label';
 import { TOOL_GROUPS, inGroup } from './toolGroups';
 import { labelInsertFactories } from './insertFactories';
 import type { PendingImage } from '@/images/imageInsert';
@@ -94,6 +94,7 @@ export function useLabelTools(
     onMove: (ctx, proposed) => {
       if (ctx.draggedIds.length !== 1) return;
       const node = scene.get(asNodeId(ctx.draggedIds[0]!));
+      if (node?.data.kind === 'line') return { pose: resizedLinePose(node.pose, proposed.pose) };
       if (node?.data.kind !== 'barcode') return;
       return { pose: resizedNodePose(node.data, node.pose, proposed.pose, PRINT_DPI, proposed.anchor) };
     },

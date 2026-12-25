@@ -12,20 +12,18 @@ interface LabelFilesArgs {
   scene: Scene<LabelNodeData, LabelLayer, LabelPose>;
   selection: SelectionApi;
   config: LabelConfig;
-  paperWidth: number;
-  paperHeight: number;
 }
 
 /** Files in and out: Open and Export .lbx, and drops onto the canvas — a
  *  .lbx replaces the document, an image is added to it. */
-export function useLabelFiles({ scene, selection, config, paperWidth, paperHeight }: LabelFilesArgs) {
-  const { tapeSize, autoLength, labelLength, cutMarks } = config;
+export function useLabelFiles({ scene, selection, config }: LabelFilesArgs) {
+  const { tapeSize, autoLength, labelLength, paperHeight, cutMarks } = config;
   const { setTapeSize, setAutoLength, setManualLength, setCutMarks } = config;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const addImageFromFile = useCallback(async (file: File) => {
     try {
-      const image = await readImageFile(file, paperWidth, paperHeight);
+      const image = await readImageFile(file, autoLength ? Infinity : labelLength, paperHeight);
       const id = genNodeId();
       scene.add({
         kind: 'mark',
@@ -43,7 +41,7 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
     } catch {
       toastUnreadableImage(file);
     }
-  }, [scene, selection, paperWidth, paperHeight]);
+  }, [scene, selection, autoLength, labelLength, paperHeight]);
 
   // Shared by the Open .lbx button and canvas drag-and-drop: replace the
   // whole document with the file's contents.

@@ -7,11 +7,11 @@ import { PT_DISPLAY } from './numberDisplay';
 
 type LabelScene = Scene<LabelNodeData, LabelLayer, LabelPose>;
 
-const FIELDS: { key: keyof LabelPose; label: string }[] = [
+const FIELDS: { key: keyof LabelPose; label: string; min?: number }[] = [
   { key: 'x', label: 'X' },
   { key: 'y', label: 'Y' },
-  { key: 'width', label: 'W' },
-  { key: 'height', label: 'H' },
+  { key: 'width', label: 'W', min: 0 },
+  { key: 'height', label: 'H', min: 0 },
 ];
 
 /**
@@ -39,7 +39,7 @@ export function PoseFields({ scene, ids }: { scene: LabelScene; ids: readonly No
 
   return (
     <>
-      {FIELDS.map(({ key, label }) => {
+      {FIELDS.map(({ key, label, min }) => {
         const value = shared(key);
         return (
           <PropertyField
@@ -49,6 +49,7 @@ export function PoseFields({ scene, ids }: { scene: LabelScene; ids: readonly No
             unit="pt"
             display={PT_DISPLAY}
             step={0.1}
+            min={min}
             value={value}
             mixed={value === null}
             onChange={set(key)}

@@ -53,10 +53,13 @@ export function snapNodePose(
   const symbol = barcodeSymbolOf(data);
   if (!symbol.ok) return pose;
 
-  const module = snapToDots(barcodeModulePt(symbol, sizedBy), dpi);
   if (symbol.kind === '1d') {
+    // Wide bars of 2.5 modules need an even number of dots to come out whole.
+    const perModule = symbol.bars.every((bar) => Number.isInteger(bar.x) && Number.isInteger(bar.width)) ? 1 : 2;
+    const module = snapToDots(barcodeModulePt(symbol, sizedBy) / perModule, dpi) * perModule;
     return resized(pose, symbol.totalModules * module, pose.height, anchor);
   }
+  const module = snapToDots(barcodeModulePt(symbol, sizedBy), dpi);
   return resized(
     pose,
     symbol.cols * module,
@@ -66,7 +69,8 @@ export function snapNodePose(
 }
 
 /** `to`, snapped, for a node that was `from`. A 2D barcode keeps its shape, so
- *  when only one side was set, that side decides and the other follows. */
+ *  when only one side was set, that side decides and the other follows. A drag's
+ *  anchor says which sides it sets; without one, the sides that differ. */
 export function resizedNodePose(
   data: LabelNodeData,
   from: LabelPose,
@@ -74,8 +78,8 @@ export function resizedNodePose(
   dpi: number,
   anchor?: SnapAnchor,
 ): LabelPose {
-  const widthSet = to.width !== from.width;
-  const heightSet = to.height !== from.height;
+  const widthSet = anchor ? anchor.x !== 'free' : to.width !== from.width;
+  const heightSet = anchor ? anchor.y !== 'free' : to.height !== from.height;
   const is2d = data.kind === 'barcode' && symbologyOf(data.protocol).kind === '2d';
   if (!is2d || widthSet === heightSet) return snapNodePose(data, to, dpi, anchor);
   return snapNodePose(data, to, dpi, anchor, {

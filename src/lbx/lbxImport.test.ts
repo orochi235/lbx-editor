@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
-import { buildLbx, TAPE, type BarcodeObject, type LabelConfig, type LineObject, type RectObject } from 'bil-lbx';
+import { buildLbx, parseLbx, TAPE, type BarcodeObject, type LabelConfig, type LineObject, type RectObject } from 'bil-lbx';
 import { importLbx } from './lbxImport';
 import { exportLbx } from './lbxExport';
 import { nodeToLbx } from './nodeToLbx';
@@ -490,4 +490,20 @@ describe('lines', () => {
     }
     for (const side of ['x', 'y', 'width', 'height'] as const) expect(out.position[side]).toBeCloseTo(position[side]);
   });
+});
+
+it('draws a P-touch 1D barcode at the bar width the file states, inside its box', async () => {
+  const buf = await readFixture('barcodes.lbx');
+  const filed = (await parseLbx(new Uint8Array(buf))).objects;
+  const { nodes } = await importLbx(buf);
+  let margins = 0;
+  for (const [i, { data, pose }] of nodes.entries()) {
+    const symbol = data.kind === 'barcode' ? barcodeSymbolOf(data) : null;
+    if (!symbol?.ok || symbol.kind !== '1d') continue;
+    const box = filed[i]!.position;
+    expect(pose.width / symbol.totalModules).toBeCloseTo((data as LabelBarcodeData).barWidth, 1);
+    expect(pose.x + pose.width / 2).toBeCloseTo(box.x + box.width / 2);
+    if (box.width - pose.width > 30) margins++;
+  }
+  expect(margins).toBe(3);
 });

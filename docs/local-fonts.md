@@ -29,9 +29,9 @@ live afterwards:
    sidebar (below Debug) has an "Add font…" picker. Select the baked
    `.json` + `.png` pair together; family/weight/italic are prefilled from
    the metrics and editable. The font registers immediately and persists in
-   the browser's IndexedDB — no files in the repo tree at all. Removing (or
-   re-uploading a corrected atlas for) a font takes effect on the next
-   reload.
+   the browser's IndexedDB — no files in the repo tree at all. Uploading a
+   corrected atlas replaces the font at once; removing one takes effect on
+   the next reload.
 2. **`public/fonts/local/` + manifest:** drop the files in the gitignored
    dir and list them in `manifest.json` (below). Useful when you want the
    fonts served as plain files (e.g. shared across browser profiles or

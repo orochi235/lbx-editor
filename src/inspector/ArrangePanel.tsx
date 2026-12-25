@@ -73,11 +73,13 @@ export function ArrangePanel({ scene, selection, labelRect }: ArrangePanelProps)
     : unionRect(posed.map((p) => p.pose));
   const movers = posed.filter((p) => !(reference === 'key' && p.id === keyId) && !scene.isLocked(p.id as NodeId));
 
-  const apply = (label: string, next: Posed[]) => {
+  const apply = (label: string, next: Posed[], dims?: MatchDims) => {
     scene.batch(label, () => {
       for (const { id, pose } of next) {
         const node = scene.get(id as NodeId);
-        if (node) scene.setPose(id as NodeId, resizedNodePose(node.data, node.pose, pose, PRINT_DPI));
+        if (!node) continue;
+        const fit = dims === 'both' ? pose : resizedNodePose(node.data, node.pose, pose, PRINT_DPI);
+        scene.setPose(id as NodeId, fit);
       }
     });
   };
@@ -132,7 +134,7 @@ export function ArrangePanel({ scene, selection, labelRect }: ArrangePanelProps)
             ariaLabel: title,
             tooltip: title,
             disabled: cannotMove || reference === 'selection',
-            onAction: () => refRect && apply(title, matchSize(movers, refRect, dims)),
+            onAction: () => refRect && apply(title, matchSize(movers, refRect, dims), dims),
           }))}
         />
       </PropertyRow>

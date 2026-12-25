@@ -31,8 +31,7 @@ export function DiagnosticCallout({ diagnostic, anchorRect, total, onDismiss }: 
       <p>{diagnostic.detail}</p>
       {total > 1 && (
         <p>
-          {total - 1} other{' '}
-          {total === 2 ? 'object needs' : 'objects need'} attention.
+          {total - 1} more {total === 2 ? 'problem' : 'problems'} on this label.
         </p>
       )}
     </Callout>
