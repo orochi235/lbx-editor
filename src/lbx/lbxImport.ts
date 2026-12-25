@@ -27,6 +27,8 @@ interface ImportResult {
   /** Cut positions in pt along the label (style:cutLine — freeCut verbatim,
    *  regularCut expanded into explicit positions). */
   cutMarks: number[];
+  /** Objects the file has at an angle. Nothing here draws one, so they come in upright. */
+  turned: number;
 }
 
 /**
@@ -102,8 +104,9 @@ function lbxObjectToNode(obj: LabelObject, brushIsMeaningful: boolean): Imported
           rounded: obj.shape === 'ROUNDRECTANGLE',
           roundness: obj.roundnessX ?? 0,
           strokeStyle: obj.pen?.color ?? '#000000',
-          strokeWidth: obj.pen?.widthX ?? 0.5,
-          fillColor: null,
+          // No pen is how a file says no outline.
+          strokeWidth: obj.pen ? obj.pen.widthX ?? 0.5 : 0,
+          fillColor: obj.brush?.style === 'SOLID' ? obj.brush.color ?? '#000000' : null,
         },
       };
     case 'line': {
@@ -206,5 +209,6 @@ export async function importLbx(file: File | ArrayBuffer): Promise<ImportResult>
   }
   cutMarks.sort((a, b) => a - b);
 
-  return { nodes, tapeSize, autoLength, labelLength, cutMarks };
+  const turned = config.objects.filter((obj) => (obj.position.angle ?? 0) % 360 !== 0).length;
+  return { nodes, tapeSize, autoLength, labelLength, cutMarks, turned };
 }

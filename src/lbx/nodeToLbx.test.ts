@@ -1,5 +1,4 @@
-/** Every field .lbx carries for each kind of object reaches the file. A rect's
- *  fill has no control and no brush here, so it isn't one of them. */
+/** Every field .lbx carries for each kind of object reaches the file. */
 import { describe, it, expect } from 'vitest';
 import { nodeToLbx } from './nodeToLbx';
 
@@ -24,6 +23,12 @@ describe('nodeToLbx', () => {
       type: 'rect', position: POSE, shape, roundnessX: 6, roundnessY: 6,
       pen: { style: 'INSIDEFRAME', widthX: 1.5, widthY: 1.5, color: '#445566' },
     });
+  });
+
+  it('writes a filled rect with no outline', () => {
+    expect(nodeToLbx({
+      kind: 'rect', rounded: false, roundness: 0, strokeWidth: 0, strokeStyle: '#445566', fillColor: '#a0b0c0',
+    }, POSE)).toMatchObject({ pen: { style: 'NULL' }, brush: { style: 'SOLID', color: '#a0b0c0' } });
   });
 
   it.each([
