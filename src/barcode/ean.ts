@@ -103,6 +103,10 @@ export function encodeEan(data: string, protocol: EanProtocol, opts: EanOptions)
   if (opts.zeroFill && digits.length < total - 1) {
     digits = digits.padStart(total - 1, '0');
   }
+  // The parity pattern has a form for these two and no other.
+  if (protocol === 'UPCE' && /^[2-9]/.test(digits) && digits.length >= total - 1) {
+    return { ok: false, reason: 'invalid', detail: `${name} starts with 0 or 1` };
+  }
 
   // Accept the code with or without its check digit.
   if (digits.length === total - 1) {

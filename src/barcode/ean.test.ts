@@ -62,3 +62,8 @@ describe('encodeEan', () => {
     expect(sym.text).toBe('0000000001236');
   });
 });
+
+it('refuses a UPC-E number system that has no form', () => {
+  for (const code of ['0123456', '1123456']) expect(encodeEan(code, 'UPCE', { zeroFill: false }).ok).toBe(true);
+  expect(encodeEan('4123456', 'UPCE', { zeroFill: false })).toMatchObject({ ok: false, detail: 'UPC-E starts with 0 or 1' });
+});
