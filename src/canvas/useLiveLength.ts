@@ -44,6 +44,8 @@ export interface UseLiveLengthArgs {
    */
   ready: boolean;
   getNodeIds: () => string[];
+  /** The box an object takes up when its own is `box`. */
+  occupied: (id: string, box: LabelPose) => LabelPose;
   helpersRef: RefObject<LiveGestureLookup | null>;
 }
 
@@ -54,6 +56,7 @@ export function useLiveLength({
   enabled,
   ready,
   getNodeIds,
+  occupied,
   helpersRef,
 }: UseLiveLengthArgs): number | null {
   const subscribe = useCallback(
@@ -87,7 +90,7 @@ export function useLiveLength({
     const poses: LabelPose[] = [];
     for (const id of getNodeIds()) {
       const b = helpers.getEffectiveBounds(id);
-      if (b) poses.push({ x: b.x, y: b.y, width: b.width, height: b.height });
+      if (b) poses.push(occupied(id, { x: b.x, y: b.y, width: b.width, height: b.height }));
     }
     // A create-drag's rect lives in the dispatcher's overlay and has no node
     // id, so the loop above can't see it; this is the only way it counts.
@@ -97,5 +100,5 @@ export function useLiveLength({
     return fitLengthToContent(poses);
     // `version` is the dependency that matters: it changes on exactly the
     // events that move the bounds this reads through live refs.
-  }, [version, enabled, getNodeIds, helpersRef]);
+  }, [version, enabled, getNodeIds, occupied, helpersRef]);
 }

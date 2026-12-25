@@ -7,7 +7,7 @@ import { readImageFile, toastUnreadableImage } from './readImageFile';
  * The image tool's file picker: a hidden input opened on entry into the tool,
  * whose pick is staged in `pendingImageRef` until a canvas drag places it.
  */
-export function useImagePicker(tools: ToolsApi | null, labelLength: number, paperHeight: number) {
+export function useImagePicker(tools: ToolsApi | null, labelLength: number, bandHeight: number) {
   const pendingImageRef = useRef<PendingImage | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const toolsRef = useRef(tools);
@@ -18,7 +18,7 @@ export function useImagePicker(tools: ToolsApi | null, labelLength: number, pape
     if (imageInputRef.current) imageInputRef.current.value = '';
     if (!file) return;
     try {
-      pendingImageRef.current = await readImageFile(file, labelLength, paperHeight);
+      pendingImageRef.current = await readImageFile(file, labelLength, bandHeight);
     } catch {
       // Undecodable pick: without this, the crosshair stays armed and every
       // drag silently inserts nothing (the factory rejects on null pending).
@@ -26,7 +26,7 @@ export function useImagePicker(tools: ToolsApi | null, labelLength: number, pape
       if (toolsRef.current?.active === 'image') toolsRef.current.setActive('select');
       toastUnreadableImage(file);
     }
-  }, [labelLength, paperHeight]);
+  }, [labelLength, bandHeight]);
 
   // The palette's IMG button just does tools.setActive('image') (registry-
   // driven palette, no picker hook on the tool). Observe the activation

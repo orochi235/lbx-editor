@@ -66,7 +66,7 @@ export async function base64ToImageBitmap(base64: string, mimeType = 'image/png'
   return createImageBitmap(new Blob([base64ToBytes(base64)], { type: mimeType }));
 }
 
-/** Embedded-bitmap resolution: ~2× the printhead's 360 dpi (5 px/pt),
+/** Embedded-bitmap resolution: 4× the 180 dpi we print at (2.5 px/pt),
  *  matching what native P-touch Editor stores (e.g. a 6.8pt object saved
  *  as 73px ≈ 10.7 px/pt). Editing headroom without photo-sized files —
  *  the .lbx zip is STOREd, so an uncapped 12MP source would embed as a

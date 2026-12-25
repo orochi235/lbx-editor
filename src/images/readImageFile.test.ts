@@ -10,7 +10,7 @@ vi.stubGlobal('FileReader', class {
 });
 
 const size = async (length: number) => {
-  const { defaultWidth, defaultHeight } = await readImageFile(new File(['x'], 'a.png', { type: 'image/png' }), length, 60);
+  const { defaultWidth, defaultHeight } = await readImageFile(new File(['x'], 'a.png', { type: 'image/png' }), length, 54);
   return [defaultWidth, defaultHeight];
 };
 

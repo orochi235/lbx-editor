@@ -13,7 +13,8 @@
  * consumer and quietly makes the field optional again; doing it here keeps the
  * type honest and puts the compatibility decision in one place.
  */
-import type { LabelNodeData } from './label';
+import type { LabelNodeData, LabelPose } from './label';
+import { coveredBox } from './usePositiveBoxes';
 
 interface PersistedNode {
   id?: string;
@@ -58,7 +59,8 @@ function ungroup(nodes: readonly PersistedNode[], version: number): PersistedNod
 
 /**
  * Fill in fields added after a document may have been saved, and take apart
- * the groups it may hold.
+ * the groups it may hold. A negative size, which a drag once left, becomes the
+ * box it covers.
  *
  * Mutates and returns `state` — it has just come out of `JSON.parse` and has
  * no other owner.
@@ -71,6 +73,9 @@ function ungroup(nodes: readonly PersistedNode[], version: number): PersistedNod
 export function migratePersistedScene<T extends PersistedScene>(state: T): T {
   if (state.nodes) state.nodes = ungroup(state.nodes, state.version ?? 3);
   for (const node of state.nodes ?? []) {
+    if (node.pose && node.data) {
+      Object.assign(node, coveredBox(node as { pose: LabelPose; data: LabelNodeData }));
+    }
     const data = node.data as Partial<LabelNodeData> | undefined;
     if (data?.kind !== 'barcode') continue;
     if (data.opaqueBackground === undefined) data.opaqueBackground = true;

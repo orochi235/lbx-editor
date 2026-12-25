@@ -19,6 +19,9 @@ export interface SnapAnchor {
   y: 'min' | 'max' | 'free';
 }
 
+/** Outweighs rounding error, and nothing else. */
+const TIE_PT = 1e-6;
+
 const TOP_LEFT: SnapAnchor = { x: 'min', y: 'min' };
 
 export function dotPt(dpi: number): number {
@@ -56,7 +59,8 @@ export function snapNodePose(
   if (symbol.kind === '1d') {
     // Wide bars of 2.5 modules need an even number of dots to come out whole.
     const perModule = symbol.bars.every((bar) => Number.isInteger(bar.x) && Number.isInteger(bar.width)) ? 1 : 2;
-    const module = snapToDots(barcodeModulePt(symbol, sizedBy) / perModule, dpi) * perModule;
+    // Halfway between, the smaller: it stays inside the box it was given.
+    const module = snapToDots(barcodeModulePt(symbol, sizedBy) / perModule - TIE_PT * (perModule - 1), dpi) * perModule;
     return resized(pose, symbol.totalModules * module, pose.height, anchor);
   }
   const module = snapToDots(barcodeModulePt(symbol, sizedBy), dpi);

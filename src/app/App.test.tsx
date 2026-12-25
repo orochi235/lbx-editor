@@ -20,7 +20,7 @@ const rect = (id: string, x: number) => ({
 
 interface Saved {
   cutMarks: number[];
-  scene: { nodes: { id: string; kind: string; pose: { width: number } }[] };
+  scene: { nodes: { id: string; kind: string; pose: { x: number; width: number; height: number } }[] };
 }
 
 /** Waits for the autosaved document to pass `check`. */
@@ -142,11 +142,35 @@ it('edits what is unlocked, and nothing that is locked', async () => {
   await expectSaved(({ scene }) => expect(scene.nodes.map((n) => n.pose.width)).toEqual([40, 30]));
 });
 
-it('stores the box a flipped object covers', async () => {
-  await open([{ ...rect('a', 90), pose: { x: 90, y: 8, width: -30, height: 20 } }]);
+/** The label point under the pointer, as the status bar reads it out. */
+const pointAt = async (clientX: number, clientY: number) => {
+  fireEvent.pointerMove(canvas(), { pointerId: 1, clientX, clientY });
+  const readout = document.querySelector('.editor-status__cursor')!;
+  await waitFor(() => expect(readout.textContent).toMatch(/\d/), PATIENCE);
+  const [x, y] = readout.textContent!.match(/-?[\d.]+/g)!.map((mm) => Number(mm) * 72 / 25.4);
+  return { x: x!, y: y! };
+};
+
+it('stores the box covered by an object dragged through its own far edge', async () => {
+  await open([rect('a', 90)]);
   await selectAll(1);
-  type('X', '80');
-  await expectSaved(({ scene }) => expect(scene.nodes[0]!.pose).toMatchObject({ x: 50, width: 30 }));
+  const a = await pointAt(0, 0);
+  const b = await pointAt(800, 600);
+  const drag = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y: number) => fireEvent[type](canvas(), {
+    pointerId: 1, button: 0, buttons: type === 'pointerUp' ? 0 : 1, shiftKey: false,
+    clientX: (x - a.x) / (b.x - a.x) * 800, clientY: (y - a.y) / (b.y - a.y) * 600,
+  });
+  // The bottom right corner, carried up and to the left of the top left one.
+  drag('pointerDown', 120, 28);
+  drag('pointerMove', 100, 10);
+  drag('pointerMove', 60, 2);
+  drag('pointerUp', 60, 2);
+  await expectSaved(({ scene }) => {
+    const { x, width, height } = scene.nodes[0]!.pose;
+    expect(x).toBeCloseTo(60, 0);
+    expect(width).toBeCloseTo(30, 0);
+    expect(height).toBeCloseTo(6, 0);
+  });
 });
 
 it('holds the fields when everything selected is locked', async () => {

@@ -17,6 +17,8 @@ import { equalCutMarks } from './cutMarks';
 export function useLabelConfig(
   scene: Scene<LabelNodeData, LabelLayer, LabelPose>,
   sceneVersion: number,
+  /** The box an object takes up, which text can make wider than its pose. */
+  occupied: (data: LabelNodeData, pose: LabelPose) => LabelPose,
 ) {
   const [tapeSize, setTapeSize] = useState<TapeSize>(DEFAULT_TAPE);
   const [autoLength, setAutoLength] = useState(false);
@@ -31,9 +33,9 @@ export function useLabelConfig(
   // on every committed scene change. Everything downstream reads labelLength
   // and so follows the fit for free.
   const fittedLength = useMemo(
-    () => fitLengthToContent([...scene.nodes.values()].map((n) => n.pose)),
+    () => fitLengthToContent([...scene.nodes.values()].map((n) => occupied(n.data, n.pose))),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sceneVersion is the change signal; scene is mutable.
-    [scene, sceneVersion],
+    [scene, sceneVersion, occupied],
   );
   const labelLength = autoLength ? fittedLength : manualLength;
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  asNodeId,
   zoomAt,
   fitViewToBounds,
   meanScale,
@@ -8,6 +9,7 @@ import {
   type Scene,
 } from '@weasel-js/core';
 import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
+import { occupiedBox } from '@/fonts/labelText';
 import { useLiveLength } from './useLiveLength';
 import { paperBounds, paperShadowDepth } from './paperLayer';
 
@@ -59,12 +61,17 @@ export function useCanvasView({ scene, autoLength, paperWidth, paperHeight }: Ca
   // length the caller passes as `paperWidth` stays what export, print,
   // autosave, cut marks and diagnostics see.
   const getNodeIds = useCallback(() => [...scene.nodes.keys()].map(String), [scene]);
+  const occupied = useCallback((id: string, box: LabelPose) => {
+    const node = scene.get(asNodeId(id));
+    return node ? occupiedBox(node.data, box) : box;
+  }, [scene]);
   const liveLength = useLiveLength({
     enabled: autoLength,
     // The hook subscribes to weasel's gesture layer, which only exists once
     // the canvas has rendered — the same condition that gates it.
     ready: canvasMounted,
     getNodeIds,
+    occupied,
     helpersRef,
   });
   const displayLength = liveLength ?? paperWidth;

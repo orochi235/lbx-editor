@@ -121,8 +121,8 @@ export interface LayoutOptions {
  * A shape and a codeword budget for a payload of `dataCodewords`, or null if
  * no legal symbol holds it.
  *
- * `dataCodewords` is the compacted payload alone — what `byteCompaction`
- * returns, opening latch included. It is **not** the total: the symbol length
+ * `dataCodewords` is the compacted payload alone — what `payloadCodewords`
+ * returns, marker and opening latch included. It is **not** the total: the symbol length
  * descriptor and the ECC block are added here, since their size is what this
  * function decides.
  */

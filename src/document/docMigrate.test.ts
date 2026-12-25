@@ -89,3 +89,10 @@ describe('groups in a saved document', () => {
     expect(where(migratePersistedScene(state))).toEqual([['a', 105, 56, undefined]]);
   });
 });
+
+it('restores a negative size as the box it covers', () => {
+  const state = { nodes: [{ id: 'a', data: { kind: 'line', descending: true }, pose: { x: 40, y: 20, width: 60, height: -10 } }] };
+  expect(migratePersistedScene(state).nodes[0]).toEqual(
+    { id: 'a', data: { kind: 'line', descending: false }, pose: { x: 40, y: 10, width: 60, height: 10 } },
+  );
+});
