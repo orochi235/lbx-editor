@@ -18,7 +18,7 @@ describe('palette grouping', () => {
   it('groups the tools the way the toolbar is meant to read', () => {
     const byGroup = (g: string) =>
       PALETTE_TOOL_ORDER.filter((id) => TOOL_GROUPS[id] === g);
-    expect(byGroup('select')).toEqual(['select', 'hand']);
+    expect(byGroup('select')).toEqual(['hand', 'select']);
     expect(byGroup('shape')).toEqual(['line', 'rect', 'text']);
     expect(byGroup('insert')).toEqual(['image', 'barcode']);
   });

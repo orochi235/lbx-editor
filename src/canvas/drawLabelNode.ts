@@ -7,6 +7,7 @@ import {
   getImageBitmap,
   polygonFromPoints,
   rectPath,
+  roundRectPath,
   textCommand,
   type DrawCommand,
   type SceneViewDrawOne,
@@ -63,8 +64,10 @@ export function drawLabelNode(
     case 'rect':
       return [{
         kind: 'path',
-        path: rectPath(x, y, width, height),
-        stroke: { paint: { color: data.strokeStyle }, width: data.strokeWidth },
+        path: data.rounded ? roundRectPath(x, y, width, height, data.roundness) : rectPath(x, y, width, height),
+        ...(data.strokeWidth > 0
+          ? { stroke: { paint: { color: data.strokeStyle }, width: data.strokeWidth } }
+          : {}),
         ...(data.fillColor ? { fill: { paint: { color: data.fillColor } } } : {}),
       }];
     case 'line': {

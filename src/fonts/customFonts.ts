@@ -164,9 +164,10 @@ async function registerRecord(record: CustomFontRecord): Promise<void> {
  * Validates, registers, and persists a custom font — in that order.
  * Registration runs first: if the atlas is malformed and weasel rejects it,
  * nothing gets stored, so a bad upload doesn't leave a record that would
- * warn-fail on every subsequent startup.
+ * warn-fail on every subsequent startup. `markRegistered` runs before the
+ * save, which can take a while or fail: the font is usable by then.
  */
-export async function addCustomFont(input: CustomFontInput): Promise<void> {
+export async function addCustomFont(input: CustomFontInput, markRegistered: (family: string) => void): Promise<void> {
   const check = validateMetricsJson(input.metricsJson);
   if (!check.ok) throw new Error(check.error);
 
@@ -177,6 +178,7 @@ export async function addCustomFont(input: CustomFontInput): Promise<void> {
   };
 
   await registerRecord(record);
+  markRegistered(record.family);
 
   if (hasIndexedDb()) {
     const db = await openDb();

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
-import { buildLbx, TAPE, type BarcodeObject, type LabelConfig } from 'bil-lbx';
+import { buildLbx, TAPE, type BarcodeObject, type LabelConfig, type RectObject } from 'bil-lbx';
 import { importLbx } from './lbxImport';
 import { exportLbx } from './lbxExport';
 import { MIN_LABEL_LENGTH_PT } from '@/document/autoLength';
@@ -437,5 +437,30 @@ describe('object stacking order', () => {
     const bytes = await exportLbx(imported.nodes, imported.tapeSize, imported.autoLength, imported.labelLength);
     const reimported = await importLbx(toArrayBuffer(bytes));
     expect(reimported.nodes.map((n) => n.data.kind)).toEqual(['rect', 'text', 'barcode']);
+  });
+});
+
+describe('rectangles', () => {
+  const file = async (rect: Partial<RectObject>) => toArrayBuffer(await buildLbx({
+    paper: { width: TAPE['24mm'].width, format: TAPE['24mm'].format, height: 200, autoLength: false },
+    objects: [{ type: 'rect', position: { x: 0, y: 4, width: 60, height: 40 }, ...rect }],
+  }));
+
+  it('keeps a fill, and the lack of an outline, through an export', async () => {
+    const look = { fillColor: '#A0B0C0', strokeWidth: 0 };
+    const imported = await importLbx(await file({ pen: { style: 'NULL' }, brush: { style: 'SOLID', color: '#A0B0C0' } }));
+    expect(imported.nodes[0]!.data).toMatchObject(look);
+    const bytes = await exportLbx(imported.nodes, imported.tapeSize, imported.autoLength, imported.labelLength);
+    expect((await importLbx(toArrayBuffer(bytes))).nodes[0]!.data).toMatchObject(look);
+  });
+
+  it('gives no fill to a file that has none', async () => {
+    const { nodes } = await importLbx(await file({ pen: { style: 'INSIDEFRAME', widthX: 2, widthY: 2, color: '#000000' } }));
+    expect(nodes[0]!.data).toMatchObject({ fillColor: null, strokeWidth: 2 });
+  });
+
+  it('counts the objects a file has turned', async () => {
+    expect((await importLbx(await file({}))).turned).toBe(0);
+    expect((await importLbx(await file({ position: { x: 0, y: 4, width: 60, height: 40, angle: 90 } }))).turned).toBe(1);
   });
 });

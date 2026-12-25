@@ -15,7 +15,8 @@ Standalone Vite + React app consuming:
   Things weasel 1.x changed that this app depends on:
   - **A bare `<SceneCanvas>` only renders.** Picking, moving, resizing, undo
     and the zoom keys come from `features` presets; this app names `view`,
-    `pick`, `move`, `resize`, `edit` and `arrange` (z-order, shown as the
+    `pick`, `move`, `resize`, the parts of `edit` it can honor (no `group`,
+    which .lbx has no form for, and no `style`) and `arrange` (z-order, shown as the
     kit's public `<ActionBar group="reorder">` in the Arrange panel — app
     buttons calling the actions directly would need the `@experimental`
     registry API; `arrange`'s flip leaves rect poses untouched). Leave out `rotate` (labels don't
@@ -181,11 +182,11 @@ Key weasel APIs used:
   move re-renders only the readout. The canvas backdrop is a theme token; the
   tape keeps its physical color in both modes.
 - Objects can be created, selected, moved, resized via weasel tools
-- Tool palette reads in three clusters — Select/Hand, then Line/Rectangle/Text,
+- Tool palette reads in three clusters — Hand/Select, then Line/Rectangle/Text,
   then Image/Barcode (`src/tools/toolGroups.ts`). `ToolPalette` clusters by each
   tool's `presentation.group` and its `groupOrder` prop only permutes clusters,
   so the layout is set by the groups themselves: the kit's taxonomy splits hand
-  ('view') from select and text ('type') from the shapes, and puts image in
+  ('view') from select and text ('text') from the shapes, and puts image in
   with them, which no permutation fixes. `group` is a documented free-form
   string, so the app restates it via `inGroup` on tools built from the kit's
   public factories. Two ordering facts drive the rest: within a cluster the
@@ -210,7 +211,7 @@ Key weasel APIs used:
   the last one added to the selection and doesn't move. Match keeps each
   item's top-left corner, as typing W/H does. Written app-side rather than on
   the kit's `useAlign` because its `{ node }` reference type is
-  `@experimental`. The glyphs are the kit's: `core:align*` and
+  `@experimental`. The glyphs are the kit's: `editing:align*` and
   `ui:wider`/`ui:taller`/`ui:fitStretch`.
 - Layers panel (`src/inspector/LayersPanel.tsx`): the kit's `useSceneLayerList` into a
   `LayerList`, frontmost first; a row click selects, a drag restacks as one
@@ -264,9 +265,11 @@ Key weasel APIs used:
   "Don't dither" flag (`noDither`, app-only — not in .lbx), which defaults on
   for everything but images (`isDitherProtected` in `src/print/ditherProtect.ts`).
 - Barcodes print on whole printer dots (`src/printhead/dotSnap.ts`). Each module is a
-  whole number of dots — `snapNodePose`, which every path that sizes a
-  barcode goes through: the resize behavior on `selectTool.resize`, typed
-  W/H, match size, insert, import, and edits that change the module count.
+  whole number of dots: `src/printhead/useWholeDotBarcodes.ts` runs `snapNodePose`
+  as a scene edit pass, so whatever sizes a barcode is corrected inside its
+  own undo step. The resize behavior on `selectTool.resize` and the insert
+  factory snap too, so the drag previews the size the release keeps; a drag
+  that resizes several objects at once snaps only on release.
   And the barcode is *drawn* onto the dot grid (`gridAligned`, grid origin at
   x = 0 and the printable band's top), because a symbol half a dot off the
   grid puts every edge at 50% coverage, which the threshold resolves
@@ -385,13 +388,14 @@ Key weasel APIs used:
   so a selection sweep no longer refits at all. The live
   value reaches ONLY what's drawn — paper layer, printable clip, view fit,
   and the read-only Length readout —
-  never export, print, autosave, cut-mark pruning or diagnostics. That
-  separation is load-bearing: a mid-drag shrink reaching the cut-mark pruning
-  would delete marks on a drag the user then abandons.
+  never export, print, autosave, cut marks or diagnostics. Cut marks past the
+  end of the label are left out where they're read (`useLabelConfig.ts`), not
+  dropped, so a label made longer again still has them.
   The head stays pinned at x=0; only the tail moves. Leftward growth was built
   and removed — it can't coexist with the canvas's continuous refit, which
   anchors to the label's left edge and pushes the dragged object back.
-  On import the *recorded* length wins over our own fit: `paper.height` only
+  On import a fixed-length file keeps its *recorded* length; with Auto on, the
+  label takes our own fit like any other. `paper.height` only
   holds the length for fixed-length files — under autoLength P-touch parks its
   1000mm ceiling (2834.4pt) there and records the real extent in
   `style:backGround`. bil-lbx's `labelLengthPt(config)` knows which field to

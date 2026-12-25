@@ -107,7 +107,7 @@ describe('CustomFontsPanel', () => {
   });
 
   it('offers a font for text as soon as it is added', async () => {
-    vi.mocked(addCustomFont).mockResolvedValue(undefined);
+    vi.mocked(addCustomFont).mockImplementation(async (font, markRegistered) => markRegistered(font.family));
     render(<CustomFontsPanel />);
     await settle();
     fireEvent.click(screen.getByText('Add font…'));

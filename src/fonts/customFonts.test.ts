@@ -139,6 +139,8 @@ describe('validateFilePair', () => {
   });
 });
 
+const markRegistered = vi.fn();
+
 describe('IndexedDB-less environments (no indexedDB global)', () => {
   const originalIndexedDb = (globalThis as any).indexedDB;
 
@@ -168,7 +170,7 @@ describe('IndexedDB-less environments (no indexedDB global)', () => {
         style: 'normal',
         metricsJson: GOOD_METRICS,
         atlasBlob: new Blob(['fake-png']),
-      }),
+      }, markRegistered),
     ).resolves.toBeUndefined();
     expect(registerFont).toHaveBeenCalledWith(
       'Test',
@@ -187,7 +189,7 @@ describe('IndexedDB-less environments (no indexedDB global)', () => {
         style: 'normal',
         metricsJson: '{bad json',
         atlasBlob: new Blob(['fake-png']),
-      }),
+      }, markRegistered),
     ).rejects.toThrow('Not valid JSON');
     expect(registerFont).not.toHaveBeenCalled();
   });
@@ -246,7 +248,7 @@ describe('addCustomFont: register-before-persist ordering', () => {
         style: 'normal',
         metricsJson: GOOD_METRICS,
         atlasBlob: new Blob(['fake-png']),
-      }),
+      }, markRegistered),
     ).rejects.toThrow('malformed atlas');
 
     expect(putSpy).not.toHaveBeenCalled();
@@ -263,9 +265,12 @@ describe('addCustomFont: register-before-persist ordering', () => {
       style: 'normal',
       metricsJson: GOOD_METRICS,
       atlasBlob: new Blob(['fake-png']),
-    });
+    }, markRegistered);
 
     expect(putSpy).toHaveBeenCalledTimes(1);
+    // Usable before the save, which can take a while or fail.
+    expect(markRegistered).toHaveBeenCalledWith('Good');
+    expect(markRegistered.mock.invocationCallOrder.at(-1)).toBeLessThan(putSpy.mock.invocationCallOrder[0]!);
     expect(putSpy.mock.calls[0][0]).toMatchObject({ family: 'Good', weight: 400, style: 'normal' });
   });
 });

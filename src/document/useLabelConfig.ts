@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { Scene } from '@weasel-js/core';
 import {
   TAPE_SIZES,
@@ -25,7 +25,7 @@ export function useLabelConfig(
   const [manualLength, setManualLength] = useState(DEFAULT_LABEL_LENGTH);
   // Cut positions (pt along the label): the printer cuts here, splitting the
   // document into a strip of labels. Round-trips .lbx via style:cutLine.
-  const [cutMarks, setCutMarks] = useState<number[]>([]);
+  const [placedMarks, setCutMarks] = useState<number[]>([]);
 
   // Auto-length: the label ends a margin past the rightmost object, refitting
   // on every committed scene change. Everything downstream reads labelLength
@@ -51,14 +51,13 @@ export function useLabelConfig(
     setCutMarks(equalCutMarks(labelLength, labels));
   }, [labelLength]);
 
-  // Marks past the end of a shortened label are meaningless — drop them.
-  useEffect(() => {
-    setCutMarks((marks) =>
-      marks.every((x) => x > 0 && x < labelLength)
-        ? marks
-        : marks.filter((x) => x > 0 && x < labelLength),
-    );
-  }, [labelLength]);
+  // Marks past the end of a shortened label don't cut. They're left out rather
+  // than dropped, so a label made longer again, or restored a step at a time,
+  // still has them.
+  const cutMarks = useMemo(
+    () => placedMarks.filter((x) => x > 0 && x < labelLength),
+    [placedMarks, labelLength],
+  );
 
   // P-touch labels are landscape: tape width is the short dimension, so it is
   // the paper's height on the canvas.

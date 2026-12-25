@@ -5,7 +5,6 @@ import type { BarcodeProtocol, QrEccLevel } from 'bil-lbx';
 import type { LabelNodeData, LabelLayer, LabelPose } from '@/document/label';
 import { DRAWN_PROTOCOLS, symbologyOf } from '@/barcode';
 import { barcodePrintabilityAt, type BarcodePrintability } from '@/checks/barcodePrintability';
-import { snapNodePose } from '@/printhead/dotSnap';
 import { PRINT_DPI } from '@/printhead/tapeMedia';
 
 type BarcodeData = Extract<LabelNodeData, { kind: 'barcode' }>;
@@ -31,14 +30,9 @@ export function BarcodeFields({ scene, nodeId, pose, data }: {
   pose: LabelPose;
   data: BarcodeData;
 }) {
-  // A payload or option change can change the module count, so the pose
-  // re-snaps to whole dots per module alongside it, as one undo step.
   const commit = useCallback((next: BarcodeData) => {
-    scene.batch('Edit barcode', () => {
-      scene.update(nodeId, { data: next });
-      scene.setPose(nodeId, snapNodePose(next, pose, PRINT_DPI));
-    });
-  }, [scene, nodeId, pose]);
+    scene.batch('Edit barcode', () => scene.update(nodeId, { data: next }));
+  }, [scene, nodeId]);
   const update = (partial: Partial<BarcodeData>) => commit({ ...data, ...partial });
 
   const printability = barcodePrintabilityAt(data, pose, PRINT_DPI);

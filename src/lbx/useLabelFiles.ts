@@ -4,8 +4,6 @@ import { toast } from '@weasel-js/ui/components/Toast';
 import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
 import { exportLbx } from './lbxExport';
 import { importLbx } from './lbxImport';
-import { snapNodePose } from '@/printhead/dotSnap';
-import { PRINT_DPI } from '@/printhead/tapeMedia';
 import { readImageFile, toastUnreadableImage } from '@/images/readImageFile';
 import { genNodeId } from '@/document/nodeIds';
 import type { LabelConfig } from '@/document/useLabelConfig';
@@ -52,15 +50,9 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
   const loadLbxFile = useCallback(async (file: File) => {
     try {
       const result = await importLbx(file);
-      setTapeSize(result.tapeSize);
-      setAutoLength(result.autoLength);
-      // Under auto-length the imported length is already the fitted one, so
-      // this only decides where a later auto-off lands.
-      setManualLength(result.labelLength);
-      setCutMarks(result.cutMarks);
-
-      scene.batch(`Open ${file.name}`, () => {
-        for (const [id] of scene.nodes) {
+      // Unlocked, because a locked object belongs to the label being replaced.
+      scene.unlocked(() => scene.batch(`Open ${file.name}`, () => {
+        for (const id of [...scene.nodes.keys()]) {
           scene.remove(id);
         }
         for (const node of result.nodes) {
@@ -68,11 +60,21 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
             kind: 'mark',
             id: asNodeId(node.id),
             layer: 'objects' as LabelLayer,
-            pose: snapNodePose(node.data, node.pose, PRINT_DPI),
+            pose: node.pose,
             data: node.data,
           });
         }
-      });
+      }));
+      setTapeSize(result.tapeSize);
+      setAutoLength(result.autoLength);
+      setManualLength(result.labelLength);
+      setCutMarks(result.cutMarks);
+      if (result.turned > 0) {
+        toast.warn('Some objects opened upright', {
+          description: `${result.turned} in "${file.name}" ${result.turned === 1 ? 'is' : 'are'} turned, `
+            + "which this editor can't show. Exporting saves them upright too.",
+        });
+      }
     } catch {
       toast.danger('Not a readable .lbx', {
         description: `"${file.name}" couldn't be parsed as a P-touch label file.`,
@@ -104,7 +106,13 @@ export function useLabelFiles({ scene, selection, config, paperWidth, paperHeigh
       const node = scene.get(id);
       return node ? [{ id: node.id, data: node.data, pose: node.pose }] : [];
     });
-    const buf = await exportLbx(nodes, tapeSize, autoLength, labelLength, cutMarks);
+    let buf: Uint8Array;
+    try {
+      buf = await exportLbx(nodes, tapeSize, autoLength, labelLength, cutMarks);
+    } catch (err) {
+      toast.danger('Export failed', { description: (err as Error).message });
+      return;
+    }
     const blob = new Blob([buf as BlobPart], { type: 'application/octet-stream' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

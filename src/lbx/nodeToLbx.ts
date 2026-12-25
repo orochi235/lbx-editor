@@ -28,7 +28,10 @@ export function nodeToLbx(data: LabelNodeData, pose: LabelPose): LbxObject {
         shape: data.rounded ? 'ROUNDRECTANGLE' : 'RECTANGLE',
         roundnessX: data.roundness,
         roundnessY: data.roundness,
-        pen: { style: 'INSIDEFRAME', widthX: data.strokeWidth, widthY: data.strokeWidth, color: data.strokeStyle },
+        pen: data.strokeWidth > 0
+          ? { style: 'INSIDEFRAME', widthX: data.strokeWidth, widthY: data.strokeWidth, color: data.strokeStyle }
+          : { style: 'NULL' },
+        ...(data.fillColor ? { brush: { style: 'SOLID', color: data.fillColor } } : {}),
       };
     case 'line':
       return {

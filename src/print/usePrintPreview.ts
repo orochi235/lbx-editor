@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { subscribeImageReady, type Scene } from '@weasel-js/core';
+import { subscribeGlyphReady } from '@weasel-js/font';
 import { ditherToMask, type DitherAlgorithm } from 'obwat';
 import type { LabelLayer, LabelNodeData, LabelPose, TapeSize } from '@/document/label';
 import { maskToRgba } from './printPreview';
@@ -32,9 +33,14 @@ export function usePrintPreview({
   const previewGlRef = useRef<WebGL2RenderingContext | null>(null);
   // While the preview is up the live scene draw is suppressed, so nothing
   // else pulls image nodes through the kit cache — the preview render itself
-  // starts the decode and this epoch re-runs it when the bitmap lands.
-  const [imageEpoch, setImageEpoch] = useState(0);
-  useEffect(() => subscribeImageReady(() => setImageEpoch((n) => n + 1)), []);
+  // starts the decode and this epoch re-runs it when the bitmap lands. A font
+  // that arrives or is replaced changes the text the same way.
+  const [assetEpoch, setAssetEpoch] = useState(0);
+  useEffect(() => {
+    const refresh = () => setAssetEpoch((n) => n + 1);
+    const stops = [subscribeImageReady(refresh), subscribeGlyphReady(refresh)];
+    return () => stops.forEach((stop) => stop());
+  }, []);
   useEffect(() => {
     if (!enabled) {
       setPreviewBitmap((prev) => {
@@ -77,7 +83,7 @@ export function usePrintPreview({
       canceled = true;
       clearTimeout(handle);
     };
-  }, [enabled, sceneVersion, imageEpoch, scene, tapeSize, labelLength, paperHeight, inkCss, ditherAlgorithm]);
+  }, [enabled, sceneVersion, assetEpoch, scene, tapeSize, labelLength, paperHeight, inkCss, ditherAlgorithm]);
 
   return previewBitmap;
 }

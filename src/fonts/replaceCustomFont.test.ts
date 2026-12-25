@@ -17,6 +17,6 @@ it('takes a font added a second time', async () => {
   vi.stubGlobal('fetch', async () => new Response(metricsJson));
   vi.stubGlobal('createImageBitmap', async () => ({ width: 1, height: 1, close() {} }));
   const font = { family: 'Again', weight: 400, style: 'normal' as const, metricsJson, atlasBlob: new Blob(['png']) };
-  await addCustomFont(font);
-  await expect(addCustomFont(font)).resolves.toBeUndefined();
+  await addCustomFont(font, () => {});
+  await expect(addCustomFont(font, () => {})).resolves.toBeUndefined();
 });

@@ -6,11 +6,11 @@
  * rather than printing a black box over the label.
  */
 import { describe, it, expect } from 'vitest';
-import { asNodeId, isSolidPaint, type DrawCommand } from '@weasel-js/core';
+import { asNodeId, isSolidPaint, rectPath, roundRectPath, type DrawCommand } from '@weasel-js/core';
 import { drawLabelNode } from './drawLabelNode';
 import { barcodeBackgroundRect } from '@/barcode';
 import { barcodeSymbolOf } from '@/document/barcodeSymbol';
-import type { LabelBarcodeData, LabelNode, LabelPose, LabelTextData } from '@/document/label';
+import type { LabelBarcodeData, LabelNode, LabelPose, LabelRectData, LabelTextData } from '@/document/label';
 
 const pose: LabelPose = { x: 20, y: 12, width: 60, height: 24 };
 
@@ -156,5 +156,23 @@ describe('drawLabelNode text', () => {
     expect(justified.justify).toBe(true);
     expect(justified.maxWidth).toBe(pose.width);
     expect(left.justify).toBe(false);
+  });
+});
+
+describe('drawLabelNode, rectangles', () => {
+  const rect = (over: Partial<LabelRectData> = {}) => drawLabelNode({
+    ...node(),
+    data: { kind: 'rect', rounded: false, roundness: 6, strokeStyle: '#123456', strokeWidth: 1, fillColor: null, ...over },
+  }, pose);
+  const path = (commands: DrawCommand[]) => commands.flatMap((c) => (c.kind === 'path' ? [c] : []))[0]!;
+
+  it('rounds the corners by the radius it was given', () => {
+    expect(path(rect({ rounded: true })).path).toEqual(roundRectPath(20, 12, 60, 24, 6));
+    expect(path(rect()).path).toEqual(rectPath(20, 12, 60, 24));
+  });
+
+  it('draws no outline at a width of zero', () => {
+    expect(path(rect({ strokeWidth: 0, fillColor: '#000000' })).stroke).toBeUndefined();
+    expect(path(rect()).stroke).toBeDefined();
   });
 });
