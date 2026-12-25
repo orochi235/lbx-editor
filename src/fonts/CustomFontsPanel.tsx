@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
 import { CustomFontForm } from './CustomFontForm';
 import { listCustomFonts, removeCustomFont, type CustomFontSummary } from './customFonts';
-import { markFamilyRegistered } from './fonts';
 import './customFontsPanel.css';
 
 /** Sidebar panel: lists stored custom (uploaded) MSDF fonts and lets the
@@ -20,8 +19,7 @@ export function CustomFontsPanel() {
     });
   }, []);
 
-  async function handleAdded(family: string, key: string) {
-    markFamilyRegistered(family);
+  async function handleAdded(key: string) {
     setRemovedKeys((prev) => new Set([...prev].filter((removed) => removed !== key)));
     try {
       setFonts(await listCustomFonts());
@@ -72,7 +70,7 @@ export function CustomFontsPanel() {
         <CustomFontForm
           error={error}
           onError={setError}
-          onAdded={(family, key) => void handleAdded(family, key)}
+          onAdded={(key) => void handleAdded(key)}
           onClose={() => setAddOpen(false)}
         />
       ) : (

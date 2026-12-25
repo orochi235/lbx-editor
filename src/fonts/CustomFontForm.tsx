@@ -8,6 +8,7 @@ import {
   validateFilePair,
   validateMetricsJson,
 } from './customFonts';
+import { markFamilyRegistered } from './fonts';
 
 interface PendingUpload {
   jsonFile: File;
@@ -23,7 +24,7 @@ interface PendingUpload {
 export function CustomFontForm({ error, onError, onAdded, onClose }: {
   error: string | null;
   onError: (message: string | null) => void;
-  onAdded: (family: string, key: string) => void;
+  onAdded: (key: string) => void;
   onClose: () => void;
 }) {
   const [pending, setPending] = useState<PendingUpload | null>(null);
@@ -84,8 +85,8 @@ export function CustomFontForm({ error, onError, onAdded, onClose }: {
         style,
         metricsJson,
         atlasBlob: pending.pngFile,
-      });
-      onAdded(family, customFontKey(family, pending.weight, style));
+      }, markFamilyRegistered);
+      onAdded(customFontKey(family, pending.weight, style));
       // A save that outlives Cancel must not close the form opened since.
       if (open.current) onClose();
     } catch (err) {
