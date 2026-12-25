@@ -19,7 +19,7 @@ const rect: LabelNodeData = {
 const pose = { x: 0, y: 0, width: 10, height: 10 };
 const opened = {
   nodes: [{ id: 'new', data: rect, pose }], tapeSize: '12mm' as const, autoLength: false, labelLength: 90, cutMarks: [30],
-  turned: 0,
+  turned: 0, unread: 0,
 };
 const config = {
   tapeSize: '24mm', autoLength: true, labelLength: 200, cutMarks: [],
@@ -72,4 +72,10 @@ it('says why an export failed', async () => {
   vi.mocked(exportLbx).mockRejectedValue(new Error('too long'));
   await files().handleExport();
   expect(toast.danger).toHaveBeenCalledWith('Export failed', { description: 'too long' });
+});
+
+it('says when a file holds more than it opened', async () => {
+  vi.mocked(importLbx).mockResolvedValue({ ...opened, unread: 1 });
+  await open();
+  expect(toast.warn).toHaveBeenCalledWith(expect.any(String), { description: expect.stringContaining('1 in "a.lbx" is grouped') });
 });

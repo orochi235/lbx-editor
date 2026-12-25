@@ -507,3 +507,31 @@ it('draws a P-touch 1D barcode at the bar width the file states, inside its box'
   }
   expect(margins).toBe(3);
 });
+
+describe('what a file holds that has no counterpart here', () => {
+  const line = (points: { x: number; y: number }[]): LabelConfig['objects'][number] =>
+    ({ type: 'line', position: { x: 0, y: 0, width: 50, height: 20 }, points });
+  const file = (objects: LabelConfig['objects']) => buildLbx({
+    paper: { width: TAPE['24mm'].width, format: TAPE['24mm'].format, height: 200, autoLength: false }, objects,
+  });
+
+  it('opens a line through several points as the lines between them', async () => {
+    const points = [{ x: 0, y: 0 }, { x: 20, y: 20 }, { x: 50, y: 0 }];
+    const { nodes, unread } = await importLbx(toArrayBuffer(await file([line(points)])));
+    expect(nodes.map(({ data, pose }) => (nodeToLbx(data, pose) as LineObject).points)).toEqual([
+      [points[0], points[1]], [points[1], points[2]],
+    ].map((ends) => [...ends].sort((a, b) => a!.x - b!.x)));
+    expect(new Set(nodes.map((n) => n.id)).size).toBe(2);
+    expect(unread).toBe(0);
+  });
+
+  it('counts grouped objects and other kinds', async () => {
+    const zip = await JSZip.loadAsync(await file([line([{ x: 0, y: 0 }, { x: 20, y: 20 }])]));
+    const xml = await zip.file('label.xml')!.async('string');
+    const drawn = /<draw:poly>.*<\/draw:poly>/s.exec(xml)![0];
+    zip.file('label.xml', xml.replace(drawn,
+      `${drawn}<pt:group><pt:objects>${drawn}${drawn}<table:table/></pt:objects></pt:group><table:table/>`));
+    const { nodes, unread } = await importLbx(await zip.generateAsync({ type: 'arraybuffer' }));
+    expect([nodes.length, unread]).toEqual([1, 4]);
+  });
+});

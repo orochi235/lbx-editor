@@ -4,7 +4,8 @@ import { toast } from '@weasel-js/ui/components/Toast';
 import type { LabelLayer, LabelNodeData, LabelPose } from '@/document/label';
 import { exportLbx } from './lbxExport';
 import { importLbx } from './lbxImport';
-import { readImageFile, toastUnreadableImage } from '@/images/readImageFile';
+import { IMAGE_MARGIN_PT, readImageFile, toastUnreadableImage } from '@/images/readImageFile';
+import { printableBandFor } from '@/printhead/tapeMedia';
 import { genNodeId } from '@/document/nodeIds';
 import type { LabelConfig } from '@/document/useLabelConfig';
 
@@ -17,19 +18,20 @@ interface LabelFilesArgs {
 /** Files in and out: Open and Export .lbx, and drops onto the canvas — a
  *  .lbx replaces the document, an image is added to it. */
 export function useLabelFiles({ scene, selection, config }: LabelFilesArgs) {
-  const { tapeSize, autoLength, labelLength, paperHeight, cutMarks } = config;
+  const { tapeSize, autoLength, labelLength, cutMarks } = config;
   const { setTapeSize, setAutoLength, setManualLength, setCutMarks } = config;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const addImageFromFile = useCallback(async (file: File) => {
+    const band = printableBandFor(tapeSize);
     try {
-      const image = await readImageFile(file, autoLength ? Infinity : labelLength, paperHeight);
+      const image = await readImageFile(file, autoLength ? Infinity : labelLength, band.height);
       const id = genNodeId();
       scene.add({
         kind: 'mark',
         id,
         layer: 'objects' as LabelLayer,
-        pose: { x: 10, y: 5, width: image.defaultWidth, height: image.defaultHeight },
+        pose: { x: 10, y: band.y + IMAGE_MARGIN_PT, width: image.defaultWidth, height: image.defaultHeight },
         data: {
           kind: 'image',
           src: image.src,
@@ -41,7 +43,7 @@ export function useLabelFiles({ scene, selection, config }: LabelFilesArgs) {
     } catch {
       toastUnreadableImage(file);
     }
-  }, [scene, selection, autoLength, labelLength, paperHeight]);
+  }, [scene, selection, autoLength, labelLength, tapeSize]);
 
   // Shared by the Open .lbx button and canvas drag-and-drop: replace the
   // whole document with the file's contents.
@@ -69,6 +71,12 @@ export function useLabelFiles({ scene, selection, config }: LabelFilesArgs) {
       setAutoLength(result.autoLength);
       setManualLength(result.labelLength);
       setCutMarks(result.cutMarks);
+      if (result.unread > 0) {
+        toast.warn('Some objects were left out', {
+          description: `${result.unread} in "${file.name}" ${result.unread === 1 ? 'is' : 'are'} grouped or of a kind `
+            + "this editor can't show. Exporting over the file would lose them.",
+        });
+      }
       if (result.turned > 0) {
         toast.warn('Some objects opened upright', {
           description: `${result.turned} in "${file.name}" ${result.turned === 1 ? 'is' : 'are'} turned, `

@@ -15,6 +15,7 @@ import {
 import { barcodeSymbolOf } from '@/document/barcodeSymbol';
 import { fitLengthToContent } from '@/document/autoLength';
 import { symbolPoseFromBox } from '@/barcode/poseBox';
+import { countUnreadObjects } from './unreadObjects';
 
 interface ImportedNode {
   id: string;
@@ -32,6 +33,8 @@ interface ImportResult {
   cutMarks: number[];
   /** Objects the file has at an angle. Nothing here draws one, so they come in upright. */
   turned: number;
+  /** Objects in the file that nothing here stands for, so they were left out. */
+  unread: number;
 }
 
 /**
@@ -195,16 +198,23 @@ function lbxObjectToNode(obj: LabelObject, ownFile: boolean): ImportedNode | nul
   return null;
 }
 
+/** A line through more than two points as the lines between them. */
+function asSegments(obj: LabelObject): LabelObject[] {
+  if (obj.type !== 'line' || obj.points.length <= 2) return [obj];
+  return obj.points.slice(1).map((end, i) => ({ ...obj, points: [obj.points[i]!, end] }));
+}
+
 export async function importLbx(file: File | ArrayBuffer): Promise<ImportResult> {
   const data = file instanceof File ? await file.arrayBuffer() : file;
-  const config: LabelConfig = await parseLbx(new Uint8Array(data));
+  const bytes = new Uint8Array(data);
+  const config: LabelConfig = await parseLbx(bytes);
 
   const tapeSize = detectTapeSize(config.paper.width);
   const autoLength = config.paper.autoLength ?? true;
 
   const ownFile = isOwnFile(config.generator);
   const nodes: ImportedNode[] = [];
-  for (const obj of config.objects) {
+  for (const obj of config.objects.flatMap(asSegments)) {
     const node = lbxObjectToNode(obj, ownFile);
     if (node) nodes.push(node);
   }
@@ -226,5 +236,6 @@ export async function importLbx(file: File | ArrayBuffer): Promise<ImportResult>
   cutMarks.sort((a, b) => a - b);
 
   const turned = config.objects.filter((obj) => (obj.position.angle ?? 0) % 360 !== 0).length;
-  return { nodes, tapeSize, autoLength, labelLength, cutMarks, turned };
+  const unread = await countUnreadObjects(bytes);
+  return { nodes, tapeSize, autoLength, labelLength, cutMarks, turned, unread };
 }
