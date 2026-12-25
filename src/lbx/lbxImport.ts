@@ -6,6 +6,7 @@ import {
   DEFAULT_LABEL_LENGTH,
   DEFAULT_TAPE,
   TAPE_SIZES,
+  lineBetween,
   type LabelNodeData,
   type LabelPose,
   type TapeSize,
@@ -110,17 +111,18 @@ function lbxObjectToNode(obj: LabelObject, brushIsMeaningful: boolean): Imported
         },
       };
     case 'line': {
-      const pts = obj.points;
-      const descending =
-        pts && pts.length >= 2 ? (pts[1]!.x - pts[0]!.x) * (pts[1]!.y - pts[0]!.y) >= 0 : true;
+      // The file's box is the line and the pen around it; the points are the
+      // line itself.
+      const [a, b] = obj.points;
+      const line = a && b ? lineBetween(a, b) : { pose, descending: true };
       return {
         id: genId(),
-        pose,
+        pose: line.pose,
         data: {
           kind: 'line',
           strokeStyle: obj.pen?.color ?? '#000000',
           strokeWidth: obj.pen?.widthX ?? 0.5,
-          descending,
+          descending: line.descending,
         },
       };
     }

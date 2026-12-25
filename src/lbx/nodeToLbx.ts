@@ -33,13 +33,22 @@ export function nodeToLbx(data: LabelNodeData, pose: LabelPose): LbxObject {
           : { style: 'NULL' },
         ...(data.fillColor ? { brush: { style: 'SOLID', color: data.fillColor } } : {}),
       };
-    case 'line':
+    case 'line': {
+      const [a, b] = lineEndpoints(pose, data.descending);
+      const pen = data.strokeWidth;
       return {
         type: 'line',
-        position: { x: pose.x, y: pose.y, width: pose.width, height: pose.height },
-        points: lineEndpoints(pose, data.descending).map((p) => ({ x: p.x, y: p.y })),
-        pen: { style: 'SOLID', widthX: data.strokeWidth, widthY: data.strokeWidth, color: data.strokeStyle },
+        // P-touch's box takes in the pen as well as the line.
+        position: {
+          x: Math.min(a.x, b.x) - pen / 2,
+          y: Math.min(a.y, b.y) - pen / 2,
+          width: Math.abs(b.x - a.x) + pen,
+          height: Math.abs(b.y - a.y) + pen,
+        },
+        points: [a, b],
+        pen: { style: 'SOLID', widthX: pen, widthY: pen, color: data.strokeStyle },
       };
+    }
     case 'barcode':
       return barcodeToLbx(data, pose);
     case 'image':

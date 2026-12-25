@@ -36,7 +36,7 @@ describe('nodeToLbx', () => {
     [false, [{ x: 3, y: 24 }, { x: 53, y: 4 }]],
   ])('writes a line, descending %s', (descending, points) => {
     expect(nodeToLbx({ kind: 'line', descending, strokeWidth: 2, strokeStyle: '#778899' }, POSE)).toEqual({
-      type: 'line', position: POSE, points,
+      type: 'line', position: { x: 2, y: 3, width: 52, height: 22 }, points,
       pen: { style: 'SOLID', widthX: 2, widthY: 2, color: '#778899' },
     });
   });

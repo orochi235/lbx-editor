@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import type { InsertNodeFactory } from '@weasel-js/core';
-import type { LabelNodeData } from '@/document/label';
+import { lineBetween, type LabelNodeData } from '@/document/label';
 import { buildImageInsert, type PendingImage } from '@/images/imageInsert';
 import { snapNodePose } from '@/printhead/dotSnap';
 import { PRINT_DPI } from '@/printhead/tapeMedia';
@@ -28,22 +28,18 @@ export function labelInsertFactories(
     }),
     line: (b, extras) => {
       // The line tool passes its endpoints in `extras`; fall back to the AABB
-      // diagonal. Height floors at the stroke width so the pose stays pickable.
+      // diagonal.
       const e = extras as { a?: { x: number; y: number }; b?: { x: number; y: number } };
       const a = e.a ?? { x: b.x, y: b.y };
       const c = e.b ?? { x: b.x + b.width, y: b.y + b.height };
+      const { pose, descending } = lineBetween(a, c);
       return {
-        pose: {
-          x: Math.min(a.x, c.x),
-          y: Math.min(a.y, c.y),
-          width: Math.max(Math.abs(c.x - a.x), 1),
-          height: Math.max(Math.abs(c.y - a.y), 0.5),
-        },
+        pose,
         data: {
           kind: 'line',
           strokeStyle: '#000000',
           strokeWidth: 0.5,
-          descending: (c.x - a.x) * (c.y - a.y) >= 0,
+          descending,
         } satisfies LabelNodeData,
       };
     },
