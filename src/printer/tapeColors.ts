@@ -8,7 +8,8 @@ import type { TapeColor, TextColor } from 'obwat';
 import type { LabelNodeData } from '@/document/label';
 
 /** Codes with no useful screen color (cleaning, stencil, incompatible,
- *  unknown, 'other') are deliberately absent → callers fall back to white. */
+ *  unknown, 'other') are deliberately absent → callers fall back to one
+ *  that shows the ink. */
 const TAPE_CSS: Partial<Record<TapeColor, string>> = {
   'white': '#ffffff',
   'clear': '#f2f2ef',

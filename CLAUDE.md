@@ -351,7 +351,7 @@ Key weasel APIs used:
   `eccLevel` stays `auto` deliberately: those four fields fix the drawn size,
   and the level only moves the padding/ECC boundary inside a matrix they
   already decided.
-- Document checks (`src/checks/diagnostics.ts`, pure: document state in, findings
+- Document checks (`src/checks/diagnostics.ts`: document state in, findings
   out) report what the canvas *can't*: a barcode whose modules fall under 1
   printer dot (error) or 2 (warning), an object overhanging the printable band
   or the label length, and a QR the file asks for in a model we don't encode
@@ -371,7 +371,8 @@ Key weasel APIs used:
   *document* carries — text color, rect fill — which is why barcodes aren't
   in it.
 - Auto-length (toolbar "Auto") fits the label to its content: length =
-  rightmost object edge + 5.6pt (`src/document/autoLength.ts`), refitted on every
+  rightmost edge + 5.6pt (`src/document/autoLength.ts`), an object's or that of
+  text running past its box (`src/fonts/labelText.ts`), refitted on every
   committed scene change. Content is never reflowed, only the tail moves.
   Turning Auto off pins the length where the fit left it. New documents
   default to Auto off at the explicit 200pt Length.
