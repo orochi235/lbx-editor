@@ -27,7 +27,7 @@
  */
 import type { EncodeResult } from './types';
 import { uniformQuiet } from './types';
-import { byteCompaction, pdf417Ecc } from './pdf417Encode';
+import { payloadCodewords, pdf417Ecc } from './pdf417Encode';
 import { chooseLayout, type Pdf417Layout } from './pdf417Layout';
 import { patternFor } from './pdf417Table';
 
@@ -79,7 +79,7 @@ export function encodePdf417(data: string, opts: Pdf417Options = {}): EncodeResu
     };
   }
 
-  const dataCodewords = byteCompaction(data);
+  const dataCodewords = payloadCodewords(data);
   const layout = chooseLayout(dataCodewords.length, {
     columns: opts.columns,
     rows: opts.rows,

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { encodeEan, eanCheckDigit } from './ean';
-import { bitstring, oracle } from './testOracle';
+import { bitstring, oracle } from './test/testOracle';
 
 describe('eanCheckDigit', () => {
   it('computes the published check digit', () => {
@@ -50,7 +50,8 @@ describe('encodeEan', () => {
   });
 
   it('rejects non-digits and wrong lengths', () => {
-    expect(encodeEan('59012341234A', 'EAN13', { zeroFill: false })).toMatchObject({ ok: false });
+    expect(encodeEan('59012341234A', 'EAN13', { zeroFill: false }))
+      .toMatchObject({ ok: false, detail: 'EAN-13 takes digits only' });
     expect(encodeEan('123', 'EAN13', { zeroFill: false })).toMatchObject({ ok: false });
   });
 
@@ -60,4 +61,9 @@ describe('encodeEan', () => {
     if (!sym.ok) return;
     expect(sym.text).toBe('0000000001236');
   });
+});
+
+it('refuses a UPC-E number system that has no form', () => {
+  for (const code of ['0123456', '1123456']) expect(encodeEan(code, 'UPCE', { zeroFill: false }).ok).toBe(true);
+  expect(encodeEan('4123456', 'UPCE', { zeroFill: false })).toMatchObject({ ok: false, detail: 'UPC-E starts with 0 or 1' });
 });

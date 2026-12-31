@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { decodeDataMatrix, readCodewords } from './datamatrixTestDecode';
-import { oracle2d } from './testOracle';
+import { decodeDataMatrix, readCodewords } from './test/datamatrixTestDecode';
+import { oracle2d } from './test/testOracle';
 
 // The decoder is only as good as its agreement with an encoder it didn't come
 // from: every payload here is bwip-js's symbol, read back to text. Between

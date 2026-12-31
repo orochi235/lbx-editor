@@ -14,7 +14,7 @@
 import { horizontalQuiet, type EncodeResult } from './types';
 
 /** Element widths for symbol values 0..106; index 106 is the stop pattern. */
-const WIDTHS = [
+export const WIDTHS = [
   '212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312',
   '132212', '221213', '221312', '231212', '112232', '122132', '122231', '113222',
   '123122', '123221', '223211', '221132', '221231', '213212', '223112', '312131',
@@ -39,8 +39,24 @@ const FNC1 = 102;
 const STOP = 106;
 
 export interface Code128Options {
-  /** GS1-128: emit FNC1 after the start symbol and strip AI parentheses. */
+  /** GS1-128: emit FNC1 after the start symbol, and where a field of no fixed
+   *  length ends. The parentheses that mark the fields aren't encoded. */
   gs1: boolean;
+}
+
+/** Stands for FNC1 in a payload; outside the characters Code 128 encodes. */
+const SEPARATOR = '\u001d';
+
+/** Identifiers whose length the standard fixes, so nothing marks their end
+ *  (GS1 General Specifications, "predefined-length" table). */
+const FIXED_LENGTH_AI = /^(0[0-4]|1[1-9]|20|3[1-6]|41)/;
+
+/** A payload written with its identifiers in parentheses, as it is encoded. */
+function gs1Payload(data: string): string {
+  return data
+    .replace(/\((\d{2,4})\)([^(]*)(?=\()/g, (_, ai: string, value: string) =>
+      `${ai}${value}${FIXED_LENGTH_AI.test(ai) ? '' : SEPARATOR}`)
+    .replace(/[()]/g, '');
 }
 
 /** How many digits run consecutively from `i`. */
@@ -66,6 +82,11 @@ function toValues(data: string, gs1: boolean): number[] {
 
   let i = 0;
   while (i < data.length) {
+    if (gs1 && data[i] === SEPARATOR) {
+      values.push(FNC1);
+      i++;
+      continue;
+    }
     if (inC) {
       const run = digitRun(data, i);
       if (run >= 2) {
@@ -99,12 +120,11 @@ function toValues(data: string, gs1: boolean): number[] {
 }
 
 export function encodeCode128(data: string, opts: Code128Options): EncodeResult {
-  // GS1 AIs are written with parentheses for humans; they aren't encoded.
-  const payload = opts.gs1 ? data.replace(/[()]/g, '') : data;
+  const payload = opts.gs1 ? gs1Payload(data) : data;
 
   for (const ch of payload) {
     const code = ch.charCodeAt(0);
-    if (code < 32 || code > 126) {
+    if ((code < 32 || code > 126) && !(opts.gs1 && ch === SEPARATOR)) {
       return { ok: false, reason: 'invalid', detail: `Code 128 can't encode "${ch}"` };
     }
   }

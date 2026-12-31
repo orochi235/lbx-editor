@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { encodeDataMatrix } from './datamatrix';
 import { SQUARE_SIZES } from './datamatrixTables';
-import { oracle2d } from './testOracle';
+import { oracle2d } from './test/testOracle';
 
 describe('encodeDataMatrix', () => {
   // One case per payload rather than a loop: a loop stops at the first

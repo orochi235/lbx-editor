@@ -1,10 +1,9 @@
 export {
   encodeBarcode,
   parseRatio,
-  SUPPORTED_PROTOCOLS,
-  isSupportedProtocol,
   type EncodeRequest,
 } from './encode';
+export { DRAWN_PROTOCOLS, symbologyOf, type Symbology } from './symbologies';
 export {
   barcodeRects,
   barcodeBackgroundRect,
@@ -12,6 +11,7 @@ export {
   quietZonePt,
   HUMAN_READABLE_HEIGHT_PT,
   type Rect,
+  barHeightPt,
 } from './geometry';
 export {
   barcodeModuleDots,
@@ -20,7 +20,6 @@ export {
   MIN_RELIABLE_MODULE_DOTS,
   type ModuleFitness,
 } from './scannability';
-export { barcodeRequest } from './request';
 export { horizontalQuiet, uniformQuiet } from './types';
 export type {
   BarcodeSymbol,

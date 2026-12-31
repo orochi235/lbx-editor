@@ -39,8 +39,11 @@ export function barcodeModuleDots(
   return barcodeModulePt(symbol, pose) * (dpi / 72);
 }
 
+/** Measuring a snapped barcode back divides out to a hair under its whole dots. */
+const ROUNDING_DOTS = 1e-6;
+
 export function moduleFitness(dots: number): ModuleFitness {
-  if (dots < MIN_RENDERABLE_MODULE_DOTS) return 'unrenderable';
-  if (dots < MIN_RELIABLE_MODULE_DOTS) return 'marginal';
+  if (dots < MIN_RENDERABLE_MODULE_DOTS - ROUNDING_DOTS) return 'unrenderable';
+  if (dots < MIN_RELIABLE_MODULE_DOTS - ROUNDING_DOTS) return 'marginal';
   return 'ok';
 }

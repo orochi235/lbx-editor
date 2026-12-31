@@ -9,6 +9,7 @@
  *
  * Tables are cross-checked against bwip-js in ean.test.ts.
  */
+import { symbologyOf } from './symbologies';
 import { horizontalQuiet, type EncodeResult } from './types';
 
 export type EanProtocol = 'EAN13' | 'EAN8' | 'UPCA' | 'UPCE';
@@ -93,13 +94,18 @@ interface EanOptions {
 
 export function encodeEan(data: string, protocol: EanProtocol, opts: EanOptions): EncodeResult {
   const total = LENGTHS[protocol];
+  const name = symbologyOf(protocol).label;
   let digits = data.trim();
 
   if (!/^\d*$/.test(digits)) {
-    return { ok: false, reason: 'invalid', detail: `${protocol} takes digits only` };
+    return { ok: false, reason: 'invalid', detail: `${name} takes digits only` };
   }
   if (opts.zeroFill && digits.length < total - 1) {
     digits = digits.padStart(total - 1, '0');
+  }
+  // The parity pattern has a form for these two and no other.
+  if (protocol === 'UPCE' && /^[2-9]/.test(digits) && digits.length >= total - 1) {
+    return { ok: false, reason: 'invalid', detail: `${name} starts with 0 or 1` };
   }
 
   // Accept the code with or without its check digit.
@@ -111,14 +117,14 @@ export function encodeEan(data: string, protocol: EanProtocol, opts: EanOptions)
       return {
         ok: false,
         reason: 'invalid',
-        detail: `${protocol} check digit should be ${expected}, not ${digits[total - 1]}`,
+        detail: `${name} check digit should be ${expected}, not ${digits[total - 1]}`,
       };
     }
   } else {
     return {
       ok: false,
       reason: 'invalid',
-      detail: `${protocol} needs ${total - 1} or ${total} digits, got ${digits.length}`,
+      detail: `${name} needs ${total - 1} or ${total} digits, got ${digits.length}`,
     };
   }
 

@@ -1,6 +1,6 @@
 import { scopedIcon, type IconTable } from '@weasel-js/icons';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { encodeCode128 } from './barcode/code128';
+import { encodeCode128 } from '@/barcode/code128';
 
 /** The barcode glyph: a genuine Code 128 encoding of 1337, drawn by the same
  *  encoder the tool inserts, scaled onto the registry's 20-unit box. */

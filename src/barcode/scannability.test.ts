@@ -63,3 +63,8 @@ describe('moduleFitness', () => {
     expect(MIN_RELIABLE_MODULE_DOTS * mmPerDot).toBeGreaterThanOrEqual(0.264);
   });
 });
+
+it('passes a whole number of dots that comes back a rounding error short', () => {
+  expect(moduleFitness(0.9999999999999999)).toBe('marginal');
+  expect(moduleFitness(1.9999999999999998)).toBe('ok');
+});

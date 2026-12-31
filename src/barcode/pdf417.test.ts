@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import bwipjs from 'bwip-js/node';
 import { encodePdf417 } from './pdf417';
-import { byteCompaction } from './pdf417Encode';
+import { payloadCodewords } from './pdf417Encode';
 import { chooseLayout } from './pdf417Layout';
 
 /**
@@ -32,7 +32,7 @@ describe('encodePdf417 against bwip-js', () => {
   // cluster mistake in the data region shows up as well as in the indicators.
   it.each([1, 2, 3, 4, 8, 12])('matches the reference encoder at %i columns', (columns) => {
     for (const payload of PAYLOADS) {
-      const dataCodewords = byteCompaction(payload).length;
+      const dataCodewords = payloadCodewords(payload).length;
       if (!chooseLayout(dataCodewords, { columns })) continue;
       expectMatchesOracle(payload, { columns });
     }
@@ -48,7 +48,7 @@ describe('encodePdf417 against bwip-js', () => {
     [6, 30],
   ])('matches the reference encoder at %i columns by %i rows', (columns, rows) => {
     for (const payload of PAYLOADS) {
-      const dataCodewords = byteCompaction(payload).length;
+      const dataCodewords = payloadCodewords(payload).length;
       if (!chooseLayout(dataCodewords, { columns, rows })) continue;
       expectMatchesOracle(payload, { columns, rows });
     }
@@ -69,7 +69,7 @@ describe('encodePdf417 against bwip-js', () => {
       ['https://example.com/label/42', { columns: 6, rows: 20 }, 5],
     ];
     for (const [payload, opts, eccLevel] of cases) {
-      const layout = chooseLayout(byteCompaction(payload).length, opts)!;
+      const layout = chooseLayout(payloadCodewords(payload).length, opts)!;
       // The raise is what is under test, so pin the level it lands on -- and
       // that it is above 2, the recommendation every one of these short
       // payloads would otherwise take, so the case can't quietly stop
@@ -85,7 +85,7 @@ describe('encodePdf417 against bwip-js', () => {
   // a file that states one has to redraw the symbol it was drawn from.
   it.each([0, 2, 4])('matches the reference encoder at requested level %i', (eccLevel) => {
     for (const payload of PAYLOADS) {
-      const dataCodewords = byteCompaction(payload).length;
+      const dataCodewords = payloadCodewords(payload).length;
       if (!chooseLayout(dataCodewords, { columns: 4, eccLevel })) continue;
       expectMatchesOracle(payload, { columns: 4, eccLevel });
     }
@@ -116,7 +116,7 @@ describe('encodePdf417', () => {
 
   it('reports the full symbol width, indicators and stop pattern included', () => {
     const sym = symbolFor('HELLO WORLD', { columns: 2 });
-    const layout = chooseLayout(byteCompaction('HELLO WORLD').length, { columns: 2 })!;
+    const layout = chooseLayout(payloadCodewords('HELLO WORLD').length, { columns: 2 })!;
     expect(sym.cols).toBe(layout.moduleWidth);
     // 17 modules for each of 2 data columns, a start, a stop and two row
     // indicators, plus the symbol's single closing bar.
@@ -161,7 +161,7 @@ function expectMatchesOracle(
   opts: { columns?: number; rows?: number; eccLevel?: number },
 ): void {
   const sym = symbolFor(payload, opts);
-  const expected = oracle(byteCompaction(payload), {
+  const expected = oracle(payloadCodewords(payload), {
     ...(opts.columns !== undefined ? { columns: opts.columns } : {}),
     ...(opts.rows !== undefined ? { rows: opts.rows } : {}),
     ...(opts.eccLevel !== undefined ? { eclevel: opts.eccLevel } : {}),
@@ -200,3 +200,8 @@ function oracle(codewords: readonly number[], opts: Record<string, unknown>): bo
 function render(grid: boolean[][]): string {
   return grid.map((row) => row.map((on) => (on ? '#' : '.')).join('')).join('\n');
 }
+
+it('marks text past ASCII as UTF-8, and only that', () => {
+  expect(payloadCodewords('Caf\u00e9').slice(0, 3)).toEqual([927, 26, 901]);
+  expect(payloadCodewords('Cafe')[0]).toBe(901);
+});
